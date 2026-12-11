@@ -390,7 +390,7 @@ const qsMsg=t=>{$('qsMsg').textContent=t};
 const fmtD=d=>{try{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`}catch(e){return ''}};
 const qsRender=()=>{const L=$('qsList');
   if(!qsSets.length){L.innerHTML='<p class="s">아직 서버에 저장한 세트가 없어요. 아래에 이름과 비밀번호를 적고 저장해 보세요.</p>';return}
-  L.innerHTML=qsSets.map((x,i)=>`<div class="qsr ${x.name===qsCur?'cur':''}"><div class="nm">${esc(x.name)}${x.name===qsCur?' <span style="color:var(--red)">· 사용 중</span>':''}<small>행사 제목: ${esc(x.title||'(없음)')}</small><small>${x.n}문제 · ${fmtD(x.updated_at)} 저장</small></div>
+  L.innerHTML=qsSets.map((x,i)=>`<div class="qsr ${x.name===qsCur?'cur':''}"><div class="nm">${esc(x.name)}${x.name===qsCur?' <span style="color:var(--red)">· 사용 중</span>':''}<small>행사 제목: ${esc(x.title||'(없음)')}</small><small>${x.n}문제 · 제한 시간 ${x.time??20}초 · 선발 ${x.win??10}명 · ${fmtD(x.updated_at)} 저장</small></div>
     ${qsAsk&&qsAsk.i===i?`<input type="password" id="qsAskPw" placeholder="비밀번호" aria-label="${esc(x.name)} 비밀번호" autocomplete="off"><button class="pri" data-ok="${i}">${qsAsk.del?'삭제 확인':'확인'}</button><button data-cancel>취소</button>`
     :`<button class="pri" data-load="${i}">불러오기</button><button data-del="${i}">삭제</button>`}</div>`).join('');
   if($('qsAskPw')){$('qsAskPw').focus();$('qsAskPw').onkeydown=e=>{if(e.key==='Enter')L.querySelector('[data-ok]').click()}}};
@@ -416,7 +416,7 @@ $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').val
   try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
-const qsHint=()=>{$('qsTitleHint').textContent=`함께 저장되는 행사 제목: ${S.title} (설정 탭에서 바꿀 수 있어요)`};qsHint();
+const qsHint=()=>{$('qsTitleHint').textContent=`함께 저장되는 설정: 행사 제목 ‘${S.title}’ · 제한 시간 ${S.time}초 · 선발 ${S.win||10}명 (설정 탭에서 바꿀 수 있어요)`};qsHint();
 qsRefresh();window.qsRefreshG=()=>{qsHint();qsRefresh()};
 /* ---- 진행 이어받기 ---- */
 let rsShow=false;
