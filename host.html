@@ -116,6 +116,7 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
     <p class="s">저장한 세트가 아래에 나와요. 불러오기를 누르고 비밀번호를 넣으면 지금 편집 중인 문제가 그 세트로 바뀌어요. 불러오기와 삭제는 매번 비밀번호가 필요해요.</p>
     <div id="qsList" class="qsl"><p class="s">목록을 불러오는 중…</p></div>
     <div class="row" style="margin-top:4px"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"><button id="qsSave" class="pri sm">지금 문제를 서버에 저장</button></div>
+    <p class="s" id="qsTitleHint" style="margin:0"></p>
     <p class="s" id="qsMsg"></p>
   </div>
   <div id="qlist" style="display:grid;gap:12px"></div>
@@ -389,7 +390,7 @@ const qsMsg=t=>{$('qsMsg').textContent=t};
 const fmtD=d=>{try{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`}catch(e){return ''}};
 const qsRender=()=>{const L=$('qsList');
   if(!qsSets.length){L.innerHTML='<p class="s">아직 서버에 저장한 세트가 없어요. 아래에 이름과 비밀번호를 적고 저장해 보세요.</p>';return}
-  L.innerHTML=qsSets.map((x,i)=>`<div class="qsr ${x.name===qsCur?'cur':''}"><div class="nm">${esc(x.name)}${x.name===qsCur?' <span style="color:var(--red)">· 사용 중</span>':''}<small>${x.n}문제 · ${fmtD(x.updated_at)} 저장</small></div>
+  L.innerHTML=qsSets.map((x,i)=>`<div class="qsr ${x.name===qsCur?'cur':''}"><div class="nm">${esc(x.name)}${x.name===qsCur?' <span style="color:var(--red)">· 사용 중</span>':''}<small>행사 제목: ${esc(x.title||'(없음)')}</small><small>${x.n}문제 · ${fmtD(x.updated_at)} 저장</small></div>
     ${qsAsk&&qsAsk.i===i?`<input type="password" id="qsAskPw" placeholder="비밀번호" aria-label="${esc(x.name)} 비밀번호" autocomplete="off"><button class="pri" data-ok="${i}">${qsAsk.del?'삭제 확인':'확인'}</button><button data-cancel>취소</button>`
     :`<button class="pri" data-load="${i}">불러오기</button><button data-del="${i}">삭제</button>`}</div>`).join('');
   if($('qsAskPw')){$('qsAskPw').focus();$('qsAskPw').onkeydown=e=>{if(e.key==='Enter')L.querySelector('[data-ok]').click()}}};
@@ -415,7 +416,8 @@ $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').val
   try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
-qsRefresh();window.qsRefreshG=qsRefresh;
+const qsHint=()=>{$('qsTitleHint').textContent=`함께 저장되는 행사 제목: ${S.title} (설정 탭에서 바꿀 수 있어요)`};qsHint();
+qsRefresh();window.qsRefreshG=()=>{qsHint();qsRefresh()};
 /* ---- 진행 이어받기 ---- */
 let rsShow=false;
 window.__rs=()=>{const b=$('rsNow');if(!(HG&&H)){b.innerHTML='<span class="s">지금 이 컴퓨터에서 진행 중인 게임이 없어요.</span>';return}
