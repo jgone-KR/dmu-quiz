@@ -38,6 +38,7 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
   <nav class="tabs" role="tablist">
     <button data-tab="live" aria-selected="true">진행</button>
     <button data-tab="edit" aria-selected="false">문제 편집</button>
+    <button data-tab="sets" aria-selected="false">문제 세트</button>
     <button data-tab="set" aria-selected="false">설정</button>
     <button id="fs" title="전체 화면">전체 화면</button>
   </nav>
@@ -107,19 +108,12 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
 .qsr.cur{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}.qsr .nm{flex:1 1 200px;font-weight:700;overflow-wrap:anywhere}.qsr .nm small{display:block;font-weight:400;color:var(--mute)}
 .qsr input{flex:0 1 180px}.qsr button{min-height:40px}
 .sbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
-.sbar.on{background:light-dark(#fffbe0,#2b2a10);border-top-color:var(--gold)}.sbar span{font-weight:700}.sbar button{min-width:160px}.sbar button:disabled{opacity:.5;cursor:default}
-#edit,#set{padding-bottom:110px}
+.sbar.on{border-top-color:var(--gold)}.sbar{gap:10px 28px}.sbi{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sbi>span:not(.sbk){font-weight:700}.sbi.warn>span:not(.sbk){color:light-dark(#8a6d00,#ffe27a)}.sbi.ok>span:not(.sbk){color:light-dark(#1b7a3d,#7ee2a2)}.sbk{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:var(--mute)}.sbar button{min-width:120px}.sbar button:disabled{opacity:.5;cursor:default}
+#edit,#set,#sets{padding-bottom:130px}
 </style>
-<div class="sbar hide" id="sbar"><span id="sbt"></span><button id="sbb" class="pri">게임에 반영</button></div>
+<div class="sbar hide" id="sbar"><div class="sbi" id="sbS"><span class="sbk">서버 세트</span><span id="sbSt"></span><button id="sbSb" class="sm">서버에 저장하러 가기</button></div><div class="sbi" id="sbG"><span class="sbk">진행 중 게임</span><span id="sbt"></span><button id="sbb" class="pri sm">게임에 반영</button></div></div>
 <main id="edit" class="wrap hide">
-  <div class="row"><div><h2>문제 편집</h2><p class="s">바꾼 내용은 이 브라우저에 자동 저장됩니다. 처음 들어 있는 문제는 예시예요.</p></div><button class="pri sm" id="add">+ 문제 추가</button></div>
-  <div class="card"><b>문제 세트 (서버에 저장)</b>
-    <p class="s">저장한 세트가 아래에 나와요. 불러오기를 누르고 비밀번호를 넣으면 지금 편집 중인 문제가 그 세트로 바뀌어요. 불러오기와 삭제는 매번 비밀번호가 필요해요.</p>
-    <div id="qsList" class="qsl"><p class="s">목록을 불러오는 중…</p></div>
-    <div class="row" style="margin-top:4px"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"><button id="qsSave" class="pri sm">지금 문제를 서버에 저장</button></div>
-    <p id="qsTitleHint" class="qh"></p>
-    <p class="s" id="qsMsg"></p>
-  </div>
+  <div class="row"><div><h2>문제 편집</h2><p class="s">고친 내용은 이 컴퓨터에 바로 저장돼요. 서버 저장과 진행 중인 게임 반영은 화면 아래 막대에서 확인하세요.</p></div><button class="pri sm" id="add">+ 문제 추가</button></div>
   <div id="qlist" style="display:grid;gap:12px"></div>
   <details class="card"><summary>여러 문제 한 번에 붙여넣기 / 내보내기</summary>
     <pre class="fmt">객관식: 문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답번호 | 점수
@@ -129,6 +123,17 @@ OX: 문제 | O 또는 X | 점수
     <div class="row"><button id="bAdd" class="pri">목록 뒤에 추가</button><button id="bRep">전부 바꾸기</button><button id="bCopy">지금 문제 복사</button></div>
     <p class="s" id="bMsg"></p>
   </details>
+</main>
+
+<main id="sets" class="wrap hide">
+  <div><h2>문제 세트</h2><p class="s">문제를 서버에 세트로 저장해 두면 다른 컴퓨터나 예비 사이트에서도 불러올 수 있어요.</p></div>
+  <div class="card">
+    <p class="s">저장한 세트가 아래에 나와요. 불러오기를 누르고 비밀번호를 넣으면 지금 편집 중인 문제가 그 세트로 바뀌어요. 불러오기와 삭제는 매번 비밀번호가 필요해요.</p>
+    <div id="qsList" class="qsl"><p class="s">목록을 불러오는 중…</p></div>
+    <div class="row" style="margin-top:4px"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"><button id="qsSave" class="pri sm">지금 문제를 서버에 저장</button></div>
+    <p id="qsTitleHint" class="qh"></p>
+    <p class="s" id="qsMsg"></p>
+  </div>
 </main>
 
 <main id="set" class="wrap hide">
@@ -299,8 +304,8 @@ let armed=null;const twice=(btn,msg,fn)=>{if(armed===btn){armed=null;fn();$('sMs
 $('rAll').onclick=e=>twice(e.currentTarget,'예시 문제로 되돌렸어요.',()=>{S=SAMPLE();save();renderSet()});
 
 /* 화면 전환·단축키 */
-const show=tab=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
-  if(tab==='edit'){renderEdit();if(window.qsRefreshG)window.qsRefreshG()}if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(tab==='set'&&window.__rs)window.__rs();if(window.__bar)window.__bar()};
+const show=tab=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','sets','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
+  if(tab==='edit')renderEdit();if(tab==='sets'&&window.qsRefreshG)window.qsRefreshG();if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(tab==='set'&&window.__rs)window.__rs();if(window.__bar)window.__bar()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 /* ===== 휴대폰 참여 (Supabase) ===== */
@@ -409,10 +414,10 @@ const qsRefresh=async()=>{try{qsSets=await rpc('list_qsets',{})||[];qsRender()}c
 const qsDoLoad=async(name,pw)=>{qsMsg('불러오는 중…');
   try{const r=await rpc('load_qset',{p_name:name,p_pass:pw}),d=r.data||{};if(!Array.isArray(d.qs)||!d.qs.length)return qsMsg('세트에 문제가 없어요.');
     qsCur=name;LS('sinmu-qscur',name);
-    S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;S.cur=0;save();renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
-    qsAsk=null;qsRender();qsMsg(`‘${name}’의 ${d.qs.length}문제와 설정을 불러왔어요.`+(gameOpen()?' 진행 중인 게임에 쓰려면 아래 ‘게임에 반영’을 누르세요.':''));return true}
+    S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;S.cur=0;save();setSrv(false);renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
+    qsAsk=null;qsRender();window.__bar();qsMsg(`‘${name}’의 ${d.qs.length}문제와 설정을 불러왔어요.`+(gameOpen()?' 진행 중인 게임에 넣으려면 아래 막대의 ‘게임에 반영’을 누르세요.':''));return true}
   catch(err){if(/wrong pass/.test(err.message)){delete qsPw[name];LS('sinmu-qspw',qsPw);qsMsg('비밀번호가 맞지 않아요.');return false}qsMsg('불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return false}};
-const qsDoDel=async(name,pw)=>{try{await rpc('delete_qset',{p_name:name,p_pass:pw});if(qsCur===name){qsCur='';LS('sinmu-qscur','')}delete qsPw[name];LS('sinmu-qspw',qsPw);qsAsk=null;qsMsg(`‘${name}’ 세트를 지웠어요. 지금 편집 중인 문제는 그대로예요.`);qsRefresh()}
+const qsDoDel=async(name,pw)=>{try{await rpc('delete_qset',{p_name:name,p_pass:pw});if(qsCur===name){qsCur='';LS('sinmu-qscur','');setSrv(true)}delete qsPw[name];LS('sinmu-qspw',qsPw);qsAsk=null;window.__bar();qsMsg(`‘${name}’ 세트를 지웠어요. 지금 편집 중인 문제는 그대로예요.`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'비밀번호가 맞지 않아요.':'지우지 못했어요.')}};
 $('qsList').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cancel!==undefined){qsAsk=null;qsRender();qsMsg('');return}
@@ -423,7 +428,7 @@ $('qsList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
 $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;
   if(!n){qsMsg('세트 이름을 적어 주세요.');return $('qsName').focus()}if(p.length<4){qsMsg('비밀번호를 4자 이상 적어 주세요.');return $('qsPass').focus()}if(!S.qs.length)return qsMsg('저장할 문제가 없어요.');
   qsMsg('저장하는 중…');
-  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
+  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);setSrv(false);window.__bar();$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
 const qsHint=()=>{$('qsTitleHint').innerHTML=`<span class="qh-l">함께 저장되는 설정</span> 행사 제목 <b>${esc(S.title)}</b> · 제한 시간 <b>${S.time}초</b> · 선발 <b>${S.win||10}명</b> <span class="qh-s">설정 탭에서 바꿀 수 있어요</span>`};qsHint();
@@ -440,13 +445,18 @@ $('rsGo').onclick=async()=>{const g=$('rsGid').value.replace(/\D/g,''),c=$('rsCo
 /* 편집 내용은 '게임에 반영' 버튼을 눌러야 진행 중인 게임에 들어감 (이미 낸 문제 제외) */
 let dirty=false,pushing=false;
 const gameOpen=()=>!!(HG&&H&&H.phase!=='end');
-window.__bar=()=>{const onEdit=!$('edit').classList.contains('hide')||!$('set').classList.contains('hide'),bar=$('sbar');
-  bar.classList.toggle('hide',!(onEdit&&gameOpen()));
-  $('sbt').textContent=pushing?'반영하는 중…':dirty?'고친 내용이 아직 진행 중인 게임에 반영되지 않았어요.':'진행 중인 게임과 내용이 같아요.';
-  $('sbb').disabled=!dirty||pushing;bar.classList.toggle('on',dirty)};
-window.__dirty=()=>{if(gameOpen()){dirty=true;window.__bar()}};
+let srvDirty=!!LS('sinmu-srvdirty');
+const setSrv=v=>{srvDirty=v;LS('sinmu-srvdirty',v)};
+window.__bar=()=>{const onTab=['edit','sets','set'].some(id=>!$(id).classList.contains('hide')),bar=$('sbar');bar.classList.toggle('hide',!onTab);if(!onTab)return;
+  const sw=!qsCur||srvDirty,gw=gameOpen()&&dirty;
+  $('sbS').className='sbi '+(sw?'warn':'ok');$('sbSt').textContent=!qsCur?'아직 서버에 저장하지 않았어요':srvDirty?`‘${qsCur}’ · 저장 안 된 변경 있음`:`‘${qsCur}’ · 저장됨`;$('sbSb').classList.toggle('hide',!sw);
+  $('sbG').className='sbi '+(gameOpen()?(gw?'warn':'ok'):'');
+  $('sbt').textContent=!gameOpen()?'열린 게임 없음 · 새 게임을 열면 지금 문제로 시작해요':pushing?'반영하는 중…':dirty?'고친 내용이 아직 반영 안 됨':'반영됨';
+  $('sbb').classList.toggle('hide',!gw&&!pushing);$('sbb').disabled=pushing;bar.classList.toggle('on',sw||gw)};
+window.__dirty=()=>{setSrv(true);if(gameOpen())dirty=true;window.__bar()};
+$('sbSb').onclick=()=>{show('sets');if(qsCur&&!$('qsName').value)$('qsName').value=qsCur;($('qsName').value?$('qsPass'):$('qsName')).focus();qsMsg(qsCur?`‘${qsCur}’에 덮어쓰려면 비밀번호를 넣고 저장하세요. 새 세트로 저장하려면 다른 이름을 쓰세요.`:'세트 이름과 비밀번호를 정해 저장하세요.')};
 $('sbb').onclick=async()=>{if(!gameOpen()||!S.qs.length)return;pushing=true;window.__bar();
-  try{H=await rpc('host_update',{p_gid:HG.id,p_tok:HG.token,p_title:S.title,p_key:buildKey(),p_time:S.time});dirty=false;lkey='';renderLive();$('sbt').textContent='';pushing=false;window.__bar();$('sbt').textContent='반영했어요. 이미 낸 문제는 그대로예요.'}
+  try{H=await rpc('host_update',{p_gid:HG.id,p_tok:HG.token,p_title:S.title,p_key:buildKey(),p_time:S.time});dirty=false;lkey='';renderLive();pushing=false;window.__bar();$('sbt').textContent='반영했어요 (이미 낸 문제는 그대로)'}
   catch(e){pushing=false;window.__bar();$('sbt').textContent='반영하지 못했어요. 다시 눌러 주세요.'}};
 $('ttl').textContent=S.title;document.title=S.title+' · 진행자';poll();
 
