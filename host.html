@@ -173,6 +173,8 @@ OX: 문제 | O 또는 X | 점수
 .ch.ox div b.cnt{font-size:.3em;margin-left:12px}
 .note{background:rgba(0,0,0,.22);border-radius:14px;padding:16px 18px;position:relative;z-index:1;max-width:680px}
 .note ol{margin:6px 0 0;padding-left:1.3em}
+.rg{border-bottom:1px solid var(--line);padding:9px 2px}.rg-h{display:flex;gap:8px;align-items:baseline}.rg-h i{font-style:normal;font-weight:900;color:var(--red);min-width:2.8em}.rg-h b{font-size:20px;font-variant-numeric:tabular-nums}.rg-h span{margin-left:auto;color:var(--mute);font-weight:700;font-size:14px;white-space:nowrap}
+.rg-n{font-size:14px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}.rg-n em{font-style:normal;color:var(--mute)}
 .rk{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 2px}
 .rk i{font:400 20px "Pretendard",sans-serif;font-style:normal;color:var(--red)}.rk b{overflow-wrap:anywhere}.rk span{font-weight:700;font-variant-numeric:tabular-nums}
 .rk small{color:var(--ok);font-weight:700;margin-left:6px}
@@ -327,8 +329,15 @@ const stopL=()=>{clearInterval(ltick);ltick=null};
 const runL=()=>{stopL();const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));const el=$('lsec');if(el){el.textContent=s;$('larc').style.strokeDashoffset=276.5*(1-s/H.time);$('lring').classList.toggle('warn',s<=5)}
   if(s<=3&&s>0&&el&&el.dataset.b!=s){el.dataset.b=s;beep(880,.15)}if(s<=0)revealL()};f();ltick=setInterval(f,250)};
 
-const renderRank=()=>{const t=(H&&H.top)||[],r=H&&H.phase==='r';
-  $('lrank').innerHTML=t.length&&H.phase!=='lobby'?t.map((p,i)=>`<div class="rk"><i>${1+t.filter(x=>x.s>p.s).length}</i><b>${esc(p.name)}${r&&p.g?`<small>+${p.g}</small>`:''}</b><span>${p.s}</span></div>`).join('')+(H.count>12?`<p style="color:var(--mute)">총 ${H.count}명 참가</p>`:''):`<p style="color:var(--mute)">${H?`${H.count}명 입장`:'아직 게임이 없어요.'}</p>`};
+const renderRank=()=>{const gs=(H&&H.groups)||[],box=$('lrank');
+  if(!H){box.innerHTML='<p style="color:var(--mute)">아직 게임이 없어요.</p>';return}
+  if(H.phase==='lobby'||!gs.length){box.innerHTML=`<p style="color:var(--mute)">${H.count}명 입장</p>`;return}
+  if(gs.length===1&&gs[0].s===0){box.innerHTML=`<p style="color:var(--mute)">첫 정답이 공개되면 순위가 나와요.<br>${H.count}명 참가 중</p>`;return}
+  let rank=1,seen=0,out=[];
+  for(const g of gs){if((seen>=12&&out.length>=3)||out.length>=6)break;const more=g.c-g.names.length;
+    out.push(`<div class="rg"><div class="rg-h"><i>${rank}위</i><b>${g.s}점</b><span>${g.c>1?`${g.c}명 공동`:'1명'}</span></div><div class="rg-n">${g.names.map(esc).join(', ')}${more>0?` <em>외 ${more}명</em>`:''}</div></div>`);
+    rank+=g.c;seen+=g.c}
+  box.innerHTML=out.join('')+`<p style="color:var(--mute);margin:10px 0 0">총 ${H.count}명 참가 · 같은 점수는 이름 가나다순</p>`};
 const chHTML=(q,rv)=>{const d=(rv&&rv.dist)||{};
   if(q.t==='mc')return`<div class="ch">${q.c.map((c,i)=>`<div class="${rv?(i==q.a?'right':'dim'):''}"><i>${i+1}</i><span>${esc(c)}</span>${rv?`<b class="cnt">${d[i]||0}명</b>`:''}</div>`).join('')}</div>`;
   if(q.t==='ox')return`<div class="ch ox">${['O','X'].map(v=>`<div class="${rv?(v==q.a?'right':'dim'):''}">${v}${rv?`<b class="cnt">${d[v]||0}명</b>`:''}</div>`).join('')}</div>`;
@@ -357,7 +366,7 @@ const closeQR=()=>{$('qrov').classList.add('hide')};
 $('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
 let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
 const renderLive=()=>{
-  $('live').classList.toggle('lob',!!H&&H.phase==='lobby');
+  $('live').classList.toggle('lob',!!H&&(H.phase==='lobby'||H.phase==='end'));
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
   const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':''):'none';
