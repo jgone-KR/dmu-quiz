@@ -248,10 +248,10 @@ const renderEdit=()=>{
     <label class="sm row" style="gap:6px"><span class="lbl">점수</span><input data-f="p" type="number" min="0" step="5" value="${q.p}" style="width:84px"></label>
     <span style="flex:1"></span>
     <button class="sm" data-mv="-1" aria-label="위로">↑</button><button class="sm" data-mv="1" aria-label="아래로">↓</button><button class="sm" data-del>삭제</button></div>
-   <textarea data-f="q" rows="2" aria-label="문제">${esc(q.q)}</textarea>
-   ${q.t==='mc'?`<div class="cg">${q.c.map((c,k)=>`<label><input type="radio" name="a${i}" value="${k}" ${q.a==k?'checked':''} data-f="a" aria-label="${k+1}번 정답"><input data-c="${k}" value="${esc(c)}" aria-label="보기 ${k+1}"></label>`).join('')}</div><span class="lbl">동그라미를 누른 보기가 정답입니다.</span>`
+   <label class="lbl" for="qq${i}">문제 내용</label><textarea id="qq${i}" data-f="q" rows="2" placeholder="여기에 문제를 적어 주세요. 예) 2027년은 육십갑자로 무슨 해일까요?">${esc(q.q)}</textarea>
+   ${q.t==='mc'?`<div class="cg">${q.c.map((c,k)=>`<label><input type="radio" name="a${i}" value="${k}" ${q.a==k?'checked':''} data-f="a" aria-label="${k+1}번 정답"><input data-c="${k}" value="${esc(c)}" aria-label="보기 ${k+1}" placeholder="보기 ${k+1}"></label>`).join('')}</div><span class="lbl">보기 4개를 적고, 정답 보기 왼쪽 동그라미를 눌러 주세요.</span>`
    :q.t==='ox'?`<label class="row"><span class="lbl sm">정답</span><select data-f="a"><option ${q.a==='O'?'selected':''}>O</option><option ${q.a==='X'?'selected':''}>X</option></select></label>`
-   :`<label class="row"><span class="lbl sm">정답</span><input data-f="a" value="${esc(q.a)}"></label>`}
+   :`<label class="row"><span class="lbl sm">정답</span><input data-f="a" value="${esc(q.a)}" placeholder="예) 해맞이 (해돋이, 일출)"></label><span class="lbl">괄호 안에 쉼표로 적은 답도 정답으로 인정돼요. 띄어쓰기는 무시해요.</span>`}
   </div>`).join('')||'<p class="s">아직 문제가 없어요. 위의 ‘문제 추가’를 눌러 보세요.</p>';
 };
 const blank=t=>t==='mc'?{t,q:'',c:['','','',''],a:0,p:10}:t==='ox'?{t,q:'',a:'O',p:10}:{t,q:'',a:'',p:10};
