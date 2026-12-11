@@ -109,6 +109,12 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
 <div class="sbar hide" id="sbar"><span id="sbt"></span><button id="sbb" class="pri">게임에 반영</button></div>
 <main id="edit" class="wrap hide">
   <div class="row"><div><h2>문제 편집</h2><p class="s">바꾼 내용은 이 브라우저에 자동 저장됩니다. 처음 들어 있는 문제는 예시예요.</p></div><button class="pri sm" id="add">+ 문제 추가</button></div>
+  <div class="card"><b>서버에 문제 세트 저장 · 불러오기</b>
+    <p class="s">이름과 비밀번호를 정해 저장해 두면, 다른 컴퓨터나 다른 주소(예비 사이트)에서도 그대로 불러올 수 있어요. 문제, 행사 제목, 제한 시간, 선발 인원이 함께 저장돼요.</p>
+    <div class="row"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"></div>
+    <div class="row"><button id="qsSave" class="pri">서버에 저장</button><button id="qsLoad">서버에서 불러오기</button></div>
+    <p class="s" id="qsMsg"></p>
+  </div>
   <div id="qlist" style="display:grid;gap:12px"></div>
   <details class="card"><summary>여러 문제 한 번에 붙여넣기 / 내보내기</summary>
     <pre class="fmt">객관식: 문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답번호 | 점수
@@ -126,6 +132,12 @@ OX: 문제 | O 또는 X | 점수
     <label class="lbl" for="sTitle">행사 제목 (진행 화면과 참가자 휴대폰에 표시돼요)</label><input id="sTitle">
     <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
     <label class="lbl" for="sWin">최종 선발 인원 (동점이면 경계선에서 추첨)</label><input id="sWin" type="number" min="1" max="500" step="1">
+  </div>
+  <div class="card"><b>진행 이어받기</b>
+    <p class="s">진행 컴퓨터가 꺼지거나 바꿔야 할 때 쓰세요. 다른 컴퓨터에서 이 진행자 화면을 열고 입장 번호와 이어받기 코드를 넣으면, 점수와 진행 상태 그대로 이어서 진행할 수 있어요. <b>이어받기 코드는 큰 화면에 띄우지 마세요.</b></p>
+    <div class="row" id="rsNow"></div>
+    <div class="row"><input id="rsGid" inputmode="numeric" maxlength="6" placeholder="입장 번호 6자리" aria-label="입장 번호"><input id="rsCode" maxlength="8" placeholder="이어받기 코드 8자리" aria-label="이어받기 코드" autocomplete="off" style="text-transform:uppercase"><button id="rsGo" class="pri">이어받기</button></div>
+    <p class="s" id="rsMsg"></p>
   </div>
   <div class="row"><button id="rAll">예시 문제로 되돌리기</button></div>
   <p class="s" id="sMsg"></p>
@@ -281,7 +293,7 @@ $('rAll').onclick=e=>twice(e.currentTarget,'예시 문제로 되돌렸어요.',(
 
 /* 화면 전환·단축키 */
 const show=tab=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
-  if(tab==='edit')renderEdit();if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(window.__bar)window.__bar()};
+  if(tab==='edit')renderEdit();if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(tab==='set'&&window.__rs)window.__rs();if(window.__bar)window.__bar()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 /* ===== 휴대폰 참여 (Supabase) ===== */
@@ -367,6 +379,27 @@ const renderLive=()=>{
     else if(H.phase==='r')$('lans').textContent=`응답 ${H.answered}명 · 정답 ${H.reveal?.right??0}명`}
 };
 $('lnew').onclick=e=>twice(e.currentTarget,'',newGame);
+/* ---- 문제 세트 서버 저장·불러오기 ---- */
+try{$('qsName').value=localStorage.getItem('sinmu-qsname')||''}catch(e){}
+const qsMsg=t=>{$('qsMsg').textContent=t};
+const qsArgs=()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;if(!n){qsMsg('세트 이름을 적어 주세요.');$('qsName').focus();return null}if(p.length<4){qsMsg('비밀번호를 4자 이상 적어 주세요.');$('qsPass').focus();return null}try{localStorage.setItem('sinmu-qsname',n)}catch(e){}return{p_name:n,p_pass:p}};
+$('qsSave').onclick=async()=>{const a=qsArgs();if(!a)return;if(!S.qs.length)return qsMsg('저장할 문제가 없어요.');qsMsg('저장하는 중…');
+  try{const r=await rpc('save_qset',{...a,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${new Date(r.updated_at).toLocaleString('ko-KR')})`)}
+  catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
+$('qsLoad').onclick=e=>{const a=qsArgs();if(!a)return;twice(e.currentTarget,'',async()=>{qsMsg('불러오는 중…');
+  try{const r=await rpc('load_qset',a),d=r.data||{};if(!Array.isArray(d.qs)||!d.qs.length)return qsMsg('세트에 문제가 없어요.');
+    S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;S.cur=0;save();renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
+    qsMsg(`‘${r.name}’에서 ${d.qs.length}문제와 설정을 불러왔어요.`+(gameOpen()?' 진행 중인 게임에 쓰려면 아래 ‘게임에 반영’을 누르세요.':''))}
+  catch(err){qsMsg(/wrong pass/.test(err.message)?'세트 이름이나 비밀번호가 맞지 않아요.':'불러오지 못했어요. 인터넷 연결을 확인해 주세요.')}});qsMsg('지금 편집 중인 문제가 불러온 세트로 바뀌어요. 한 번 더 누르면 불러와요.')};
+/* ---- 진행 이어받기 ---- */
+let rsShow=false;
+window.__rs=()=>{const b=$('rsNow');if(!(HG&&H)){b.innerHTML='<span class="s">지금 이 컴퓨터에서 진행 중인 게임이 없어요.</span>';return}
+  b.innerHTML=`<span>지금 게임: 입장 번호 <b>${esc(H.id)}</b> · 이어받기 코드 <b id="rsC">${rsShow?esc(H.resume||''):'••••••••'}</b></span><button class="sm" id="rsT">${rsShow?'숨기기':'코드 보기'}</button>`;
+  $('rsT').onclick=()=>{rsShow=!rsShow;window.__rs()}};
+$('rsGo').onclick=async()=>{const g=$('rsGid').value.replace(/\D/g,''),c=$('rsCode').value.trim().toUpperCase();if(g.length!==6||c.length!==8)return $('rsMsg').textContent='입장 번호 6자리와 이어받기 코드 8자리를 넣어 주세요.';
+  $('rsMsg').textContent='확인하는 중…';
+  try{const r=await rpc('host_resume',{p_gid:g,p_code:c});HG={id:r.id,token:r.token};try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}dirty=false;lkey='';shown.clear();$('rsMsg').textContent='';$('rsGid').value='';$('rsCode').value='';await poll();show('live')}
+  catch(e){$('rsMsg').textContent='입장 번호나 이어받기 코드가 맞지 않아요.'}};
 /* 편집 내용은 '게임에 반영' 버튼을 눌러야 진행 중인 게임에 들어감 (이미 낸 문제 제외) */
 let dirty=false,pushing=false;
 const gameOpen=()=>!!(HG&&H&&H.phase!=='end');

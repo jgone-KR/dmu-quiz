@@ -35,6 +35,8 @@ input{background:#fff;color:#1d2730;border:0;border-radius:12px;font-size:20px;p
 .pb button i{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff}
 .pb.ox{grid-template-columns:1fr 1fr}.pb.ox button{justify-content:center;font:400 72px/1 "Pretendard",sans-serif;min-height:130px}
 .pb.ox button:first-child{color:#006ea9}.pb.ox button:last-child{color:#d6403a}
+.pb button.sel{background:#fffbd6;box-shadow:0 0 0 4px var(--gold),0 5px 0 rgba(0,0,0,.25)}.pb button.sel i{background:var(--gold);color:#1d2730}
+.pick{margin:0;text-align:center;font-size:19px;min-height:2.6em}.pick span{font-size:15px;opacity:.85}
 .pb button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
 .err{min-height:1.5em;margin:0;color:#ffe08a}
@@ -88,11 +90,14 @@ function nextWait(){const j=Math.random()*300;if(!st)return 2000+j;
   if(st.phase==='r')return 900+j;                        // 정답 화면: 다음 문제를 빨리 받음
   return 2200+j}
 
-function render(){
-  const answered=st.answered||!!sent[st.qi];
-  const key=[st.phase,st.qi,answered,st.score,st.fs].join('|');
+let mine={},typed={},pending=false;
+const myAns=()=>mine[st.qi]!==undefined?mine[st.qi]:(st.my??null);
+const ansLabel=(q,v)=>q.t==='mc'?`${+v+1}번 ${q.c[+v]??''}`:String(v);
+function render(force){
+  const my=myAns(),answered=my!==null;
+  const key=[st.phase,st.qi,my,pending,st.score,st.fs].join('|');
   if(st.phase==='q'){deadline=Date.now()+st.left_ms}
-  if(key===vkey)return;vkey=key;clearInterval(tick);
+  if(key===vkey&&!force)return;vkey=key;clearInterval(tick);
   if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','✓');
   if(st.phase==='end'){const n=st.fn||10;
     if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat());
@@ -100,21 +105,27 @@ function render(){
     if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
     return msg('최종 결과','수고하셨어요!','',stat())}
   const q=st.q;
-  if(st.phase==='r'){const rv=st.reveal||{},a=q.t==='mc'?`${+rv.a+1}번 ${q.c[rv.a]}`:String(rv.a);
-    return msg(st.gain?'정답!':(answered?'아쉬워요':'시간 초과'),'',st.gain?'+'+st.gain:'✕',`<p class="ansl">정답: ${esc(a)}</p>`+stat())}
-  if(answered)return msg('답을 냈어요','정답 공개를 기다려 주세요.','…');
+  if(st.phase==='r'){const rv=st.reveal||{},a=ansLabel(q,rv.a);
+    return msg(st.gain?'정답!':(answered?'아쉬워요':'시간 초과'),'',st.gain?'+'+st.gain:'✕',`<p class="ansl">정답: ${esc(a)}</p>`+(answered&&!st.gain?`<p class="note2">내 답: ${esc(ansLabel(q,my))}</p>`:'')+stat())}
+  const selOx=v=>answered&&String(my)===v?'sel':'';
   app.innerHTML=head()+`<p class="small" style="font-weight:700">문제 ${st.qi+1} / ${st.n} · ${q.p}점</p><div class="bar"><i id="br" style="width:100%"></i></div><h2>${esc(q.q)}</h2>`+
-    (q.t==='mc'?`<div class="pb">${q.c.map((c,i)=>`<button data-v="${i}"><i>${i+1}</i><span>${esc(c)}</span></button>`).join('')}</div>`
-    :q.t==='ox'?`<div class="pb ox"><button data-v="O">O</button><button data-v="X">X</button></div>`
-    :`<form id="sf" style="display:grid;gap:10px"><input id="sv" autocomplete="off" placeholder="정답 입력" aria-label="정답"><button class="go">제출</button></form>`)+`<p class="err" id="er"></p>`;
+    (q.t==='mc'?`<div class="pb">${q.c.map((c,i)=>`<button data-v="${i}" class="${selOx(String(i))}"><i>${i+1}</i><span>${esc(c)}</span></button>`).join('')}</div>`
+    :q.t==='ox'?`<div class="pb ox"><button data-v="O" class="${selOx('O')}">O</button><button data-v="X" class="${selOx('X')}">X</button></div>`
+    :`<form id="sf" style="display:grid;gap:10px"><input id="sv" autocomplete="off" placeholder="정답 입력" aria-label="정답" value="${esc(typed[st.qi]??(answered?my:''))}"><button class="go">${answered?'답 바꿔서 다시 제출':'제출'}</button></form>`)+
+    `<p class="pick" id="pk">${pending?'보내는 중…':answered?`✓ 낸 답: <b>${esc(ansLabel(q,my))}</b><br><span>시간 안에는 다른 답으로 바꿀 수 있어요</span>`:''}</p><p class="err" id="er"></p>`;
   const qi=st.qi;
   app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>send(qi,b.dataset.v));
-  if($('sf'))$('sf').onsubmit=e=>{e.preventDefault();const v=$('sv').value.trim();if(v)send(qi,v)};
+  if($('sf')){$('sv').oninput=e=>{typed[qi]=e.target.value};$('sf').onsubmit=e=>{e.preventDefault();const v=$('sv').value.trim();if(v)send(qi,v)}}
   const f=()=>{const left=Math.max(0,deadline-Date.now());if($('br'))$('br').style.width=(100*left/(st.time*1000))+'%'};f();tick=setInterval(f,250);
 }
-async function send(qi,v){if(sent[qi])return;sent[qi]=true;vkey='';st={...st,answered:true};render();
-  for(let i=0;i<3;i++){try{const ok=await rpc('submit_answer',{p_gid:gid,p_pid:me.pid,p_tok:me.token,p_qi:qi,p_v:String(v)});if(!ok)msg('제출되지 않았어요','시간이 지났거나 다음 문제로 넘어갔어요.');return}catch(e){await new Promise(r=>setTimeout(r,600))}}
-  sent[qi]=false;vkey='';msg('답을 보내지 못했어요','인터넷 연결을 확인해 주세요. 시간이 남았으면 다시 고를 수 있어요.');setTimeout(()=>{vkey='';render()},1500)}
+async function send(qi,v){
+  if(pending)return;const q=st.q,norm=x=>q.t==='short'?String(x).replace(/\s/g,'').toLowerCase():String(x);
+  const cur=myAns();if(cur!==null&&norm(cur)===norm(v))return;
+  const prev=mine[qi];mine[qi]=String(v);pending=true;render(true);
+  for(let i=0;i<3;i++){try{const ok=await rpc('submit_answer',{p_gid:gid,p_pid:me.pid,p_tok:me.token,p_qi:qi,p_v:String(v)});pending=false;
+      if(!ok){if(prev===undefined)delete mine[qi];else mine[qi]=prev;render(true);if($('er'))$('er').textContent='시간이 지나 바뀌지 않았어요.'}else render(true);return}
+    catch(e){await new Promise(r=>setTimeout(r,600))}}
+  pending=false;if(prev===undefined)delete mine[qi];else mine[qi]=prev;render(true);if($('er'))$('er').textContent='답을 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'}
 }
 </script>
 </body>
