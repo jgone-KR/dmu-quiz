@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퀴즈쇼 · 진행자</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 흥겨운 사내 행사, 진행자가 큰 화면에 띄우는 TV 퀴즈쇼
+   IDEA: 새해 무대의 퀴즈 세트 — DMU 블루 무대, 금빛 테두리 보기판, 점수 전광판
+   PICTURE: 문제판 자체가 그림: 거대한 문제, 2x2 보기판, 원형 타이머
+   COLOUR and TYPE: DMU BLUE #006ea9 무대, 흰 보기판, DMU YELLOW #ded521 강조 / Pretendard
+   LAYOUT: 상단 얇은 바, 무대(좌) + 점수판(우), 900px 아래에선 세로로 */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0b141b);--panel:light-dark(#fff,#13202a);--ink:light-dark(#141b21,#eaf1f6);--mute:light-dark(#525051,#a9b3ba);--line:light-dark(#d6e0e8,#26343f);--red:#006ea9;--red2:light-dark(#005a8b,#003a5c);--gold:#ded521;--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.disp{font-family:"Pretendard",system-ui,sans-serif;font-weight:900;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 11px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(3vw,14px);background:var(--red2);color:#fff}
+.top h1{font-size:24px;flex:1 1 auto;letter-spacing:.5px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--red2);border-color:#fff}
+</style>
+<header class="top">
+  <h1 id="ttl">퀴즈쇼</h1>
+  <nav class="tabs" role="tablist">
+    <button data-tab="live" aria-selected="true">진행</button>
+    <button data-tab="edit" aria-selected="false">문제 편집</button>
+    <button data-tab="set" aria-selected="false">설정</button>
+    <button id="fs" title="전체 화면">전체 화면</button>
+  </nav>
+</header>
+
+<style>
+.play{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:calc(100vh - 66px)}
+.stage{background:radial-gradient(120% 90% at 50% 0%,#1f8fcc 0%,var(--red) 45%,#004a73 100%);color:#fff;padding:clamp(18px,3vw,44px);display:flex;flex-direction:column;gap:clamp(14px,2vw,26px);position:relative;overflow:hidden}
+.stage::after{content:"";position:absolute;inset:auto -10% -40% -10%;height:60%;background:radial-gradient(closest-side,rgba(222,213,33,.22),transparent);pointer-events:none}
+.meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.chip{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.chip.g{background:var(--gold);color:#1d2730;border-color:var(--gold)}
+.timer{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ring{width:84px;height:84px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:900 34px "Pretendard",sans-serif}
+.ring.warn b{color:var(--gold);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.15)}}
+.timer button,.navb button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+.q{font-size:clamp(28px,4.2vw,58px);text-wrap:balance;min-height:2.3em;position:relative;z-index:1}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,18px);position:relative;z-index:1}
+.ch div{background:#fff;color:#1d2730;border-radius:16px;padding:clamp(14px,1.8vw,24px);display:flex;gap:14px;align-items:center;font-size:clamp(18px,2.2vw,30px);font-weight:700;border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:opacity .3s,transform .3s}
+.ch i{font-style:normal;flex:none;width:1.7em;height:1.7em;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-size:.8em}
+.ch.ox div{justify-content:center;font:400 clamp(80px,12vw,170px)/1 "Pretendard",sans-serif;padding:10px}
+.ch.ox div:first-child{color:#006ea9}.ch.ox div:last-child{color:#d6403a}
+.ch .right{border-color:var(--gold);transform:scale(1.03);box-shadow:0 0 0 6px rgba(222,213,33,.45),0 6px 0 rgba(0,0,0,.25)}
+.ch .right i{background:var(--gold);color:#1d2730}
+.ch .dim{opacity:.35}
+.ans{position:relative;z-index:1;background:rgba(0,0,0,.25);border:2px dashed rgba(255,255,255,.5);border-radius:16px;padding:22px;text-align:center;font-size:clamp(22px,3vw,40px)}
+.ans.on{background:var(--gold);color:#1d2730;border:2px solid var(--gold);font-family:"Pretendard",sans-serif}
+.navb{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;position:relative;z-index:1}
+.navb .main{background:var(--gold);color:#1d2730;border-color:var(--gold);flex:1 1 180px;font-size:18px}
+.keys{font-size:13px;opacity:.75;position:relative;z-index:1}
+.board{background:var(--panel);border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:10px}
+.board h2{font-size:24px}
+.tm{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+.tm .nm{font-weight:700;overflow-wrap:anywhere}.tm .nm small{color:var(--mute);font-weight:400}
+.tm .sc{font:400 34px/1 "Pretendard",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.tm .bt{grid-column:1/-1;display:flex;gap:6px}
+.tm .bt button{flex:1;min-height:40px;padding:0 8px}
+.tm .bt .p{background:var(--red);color:#fff;border-color:var(--red)}
+.tm.lead{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+.tm.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.04);background:rgba(222,213,33,.25)}}
+.board .foot{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}.board .foot button{flex:1}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.board{border-left:0;border-top:1px solid var(--line)}.board .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}}
+@media(max-width:600px){.ch{grid-template-columns:minmax(0,1fr)}.ring{width:66px;height:66px}.ring b{font-size:26px}.keys{display:none}}
+</style>
+
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 60px;display:flex;flex-direction:column;gap:16px}
+.wrap h2{font-size:32px}.wrap p.s{color:var(--mute);margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 160px}
+.row .n{flex:0 0 auto;font:400 22px "Pretendard",sans-serif;color:var(--red);min-width:2.2em}
+.row .sm{flex:0 0 auto}
+.cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cg label{display:flex;gap:8px;align-items:center}.cg input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--red)}
+.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.pri{background:var(--red);color:#fff;border-color:var(--red)}
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;margin:0}
+@media(max-width:600px){.cg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.sbar.on{background:light-dark(#fffbe0,#2b2a10);border-top-color:var(--gold)}.sbar span{font-weight:700}.sbar button{min-width:160px}.sbar button:disabled{opacity:.5;cursor:default}
+#edit,#set{padding-bottom:110px}
+</style>
+<div class="sbar hide" id="sbar"><span id="sbt"></span><button id="sbb" class="pri">게임에 반영</button></div>
+<main id="edit" class="wrap hide">
+  <div class="row"><div><h2>문제 편집</h2><p class="s">바꾼 내용은 이 브라우저에 자동 저장됩니다. 처음 들어 있는 문제는 예시예요.</p></div><button class="pri sm" id="add">+ 문제 추가</button></div>
+  <div id="qlist" style="display:grid;gap:12px"></div>
+  <details class="card"><summary>여러 문제 한 번에 붙여넣기 / 내보내기</summary>
+    <pre class="fmt">객관식: 문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답번호 | 점수
+OX: 문제 | O 또는 X | 점수
+주관식: 문제 | 정답 | 점수</pre>
+    <textarea id="bulk" rows="7" placeholder="한 줄에 한 문제씩 (점수는 생략하면 10점)"></textarea>
+    <div class="row"><button id="bAdd" class="pri">목록 뒤에 추가</button><button id="bRep">전부 바꾸기</button><button id="bCopy">지금 문제 복사</button></div>
+    <p class="s" id="bMsg"></p>
+  </details>
+</main>
+
+<main id="set" class="wrap hide">
+  <h2>설정</h2>
+  <div class="card">
+    <label class="lbl" for="sTitle">행사 제목 (진행 화면과 참가자 휴대폰에 표시돼요)</label><input id="sTitle">
+    <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
+    <label class="lbl" for="sWin">최종 선발 인원 (동점이면 경계선에서 추첨)</label><input id="sWin" type="number" min="1" max="500" step="1">
+  </div>
+  <div class="row"><button id="rAll">예시 문제로 되돌리기</button></div>
+  <p class="s" id="sMsg"></p>
+</main>
+
+<style>
+.lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;position:relative;z-index:1}
+.qr{--qs:clamp(260px,min(calc(100vh - 260px),50vw),900px);background:#fff;border:0;border-radius:22px;padding:18px;width:var(--qs);height:var(--qs);display:grid;place-items:center;color:#1d2730;text-align:center;font-size:15px;cursor:zoom-in;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.qr img,.qr canvas{width:100%!important;height:100%!important;image-rendering:pixelated}
+.lside{display:grid;gap:14px;align-content:center}
+.evt{margin:0;font-size:clamp(20px,2.2vw,28px);font-weight:800;color:var(--gold)}
+.lside .names{max-height:min(22vh,200px)}
+.pin{font-weight:900;font-size:clamp(48px,6.5vw,96px);color:var(--gold);letter-spacing:6px;line-height:1}
+.hint{margin:0;opacity:.8;font-size:15px}
+#live.lob{grid-template-columns:minmax(0,1fr)}#live.lob .board{display:none}
+.qrov{position:fixed;inset:0;z-index:20;background:#fff;color:#1d2730;display:flex;align-items:center;justify-content:center;gap:4vw;padding:3vh 3vw;cursor:zoom-out}
+.qrov #qrbig{flex:none;width:min(90vh,60vw);height:min(90vh,60vw)}.qrov #qrbig img,.qrov #qrbig canvas{width:100%!important;height:100%!important;image-rendering:pixelated}
+.qrov .pinbox{display:grid;gap:10px;text-align:center;max-width:32vw}.qrov .pinbox b{font-size:clamp(48px,7vw,140px);font-weight:900;color:#006ea9;letter-spacing:8px;line-height:1}
+.qrov .pinbox span{font-size:clamp(18px,2vw,28px);font-weight:700}
+.lobby h2{font-size:clamp(30px,4.4vw,56px);text-wrap:balance}
+.url{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.url code{background:rgba(0,0,0,.25);border-radius:8px;padding:8px 12px;font-size:15px;overflow-wrap:anywhere}
+.big{font:400 clamp(44px,6vw,80px)/1 "Pretendard",sans-serif;color:var(--gold)}
+.names{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1;max-height:30vh;overflow:auto}
+.names span{background:#fff;color:#1d2730;border-radius:999px;padding:5px 14px;font-weight:700;animation:pop .35s both}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.ch div b.cnt{margin-left:auto;font:400 1em "Pretendard",sans-serif;color:var(--red)}
+.ch.ox div b.cnt{font-size:.3em;margin-left:12px}
+.note{background:rgba(0,0,0,.22);border-radius:14px;padding:16px 18px;position:relative;z-index:1;max-width:680px}
+.note ol{margin:6px 0 0;padding-left:1.3em}
+.rk{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 2px}
+.rk i{font:400 20px "Pretendard",sans-serif;font-style:normal;color:var(--red)}.rk b{overflow-wrap:anywhere}.rk span{font-weight:700;font-variant-numeric:tabular-nums}
+.rk small{color:var(--ok);font-weight:700;margin-left:6px}
+@media(max-width:700px){.lobby{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.url{justify-content:center}}
+
+.wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;position:relative;z-index:1}
+.wins div{background:#fff;color:#1d2730;border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;animation:pop .35s both}
+.wins i{font-style:normal;font-weight:900;color:var(--red);white-space:nowrap}.wins b{overflow-wrap:anywhere}.wins span{font-weight:700;white-space:nowrap}
+.wins .cd{display:block;font-style:normal;font-size:13px;font-weight:700;color:#525051;letter-spacing:1px}
+.wins .dw{box-shadow:0 0 0 3px var(--gold)}.wins .dw i{color:#1d2730;background:var(--gold);border-radius:6px;padding:0 6px}
+.tie{position:relative;z-index:1;background:rgba(0,0,0,.2);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.tie h3{margin:0;font-size:20px}
+.tie .names span{transition:background .1s,transform .1s}.tie .names .hl{background:var(--gold);transform:scale(1.08)}
+.tie .names .w{background:var(--gold);font-weight:900}.tie .names .x{opacity:.35}
+</style>
+<div class="qrov hide" id="qrov" role="dialog" aria-label="QR 코드 크게 보기"><div id="qrbig"></div><div class="pinbox"><span>휴대폰 카메라로 찍으세요</span><span>또는 주소 <b id="bighost" style="font-size:inherit;color:inherit;letter-spacing:0"></b> 에서 입장 번호</span><b id="bigpin"></b><span style="opacity:.6;font-size:16px">아무 곳이나 누르면 닫혀요</span></div></div>
+<main id="live" class="play">
+  <section class="stage" id="lstage"><p class="note">연결하는 중…</p></section>
+  <aside class="board">
+    <h2>실시간 순위</h2>
+    <p class="s" id="lsub" style="margin:0;color:var(--mute)">제한 시간 안에 맞히면 문제 점수를 모두 받아요. 같은 점수는 같은 순위예요.</p>
+    <div id="lrank"></div>
+    <div class="foot"><button id="lnew">새 게임 열기</button></div>
+  </aside>
+</main>
+
+
+<style>
+.ov{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#1f8fcc,#003a5c);color:#fff;display:grid;place-items:center;z-index:9;padding:20px;overflow:auto}
+.res{width:min(760px,100%);text-align:center;display:grid;gap:18px}
+.res h2{font-size:clamp(40px,7vw,76px);color:var(--gold)}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:12px}
+.pod div{flex:1;max-width:200px;background:rgba(255,255,255,.14);border-radius:14px 14px 0 0;padding:14px 8px;display:grid;gap:4px;animation:rise .8s both}
+.pod b{font:400 clamp(20px,3vw,30px) "Pretendard",sans-serif;overflow-wrap:anywhere}.pod span{font-size:28px;font-weight:700}
+.pod .r1{background:var(--gold);color:#1d2730;min-height:240px;animation-delay:.6s}.pod .r2{min-height:180px;animation-delay:.3s}.pod .r3{min-height:140px}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.rest{display:grid;gap:6px}.rest div{display:flex;justify-content:space-between;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 14px}
+.res button{justify-self:center;background:#fff;color:var(--red2)}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const KEY='sinmu-quiz-v1';
+const SAMPLE=()=>({title:'라이브 퀴즈쇼',time:20,cur:0,
+
+qs:[
+{t:'mc',q:'2027년은 육십갑자로 무슨 해일까요?',c:['병오년','정미년','무신년','을사년'],a:1,p:10},
+{t:'mc',q:'2027년 정미년은 무슨 색 양의 해일까요?',c:['푸른 양','붉은 양','흰 양','검은 양'],a:1,p:10},
+{t:'ox',q:'2027년 2월은 29일까지 있다.',a:'X',p:10},
+{t:'mc',q:'2027년 1월 1일은 무슨 요일일까요?',c:['목요일','금요일','토요일','일요일'],a:1,p:10},
+{t:'mc',q:'열두 띠 순서에서 양띠 바로 다음 띠는?',c:['말','닭','원숭이','개'],a:2,p:10},
+{t:'mc',q:'새해 카드에 자주 쓰는 ‘근하신년(謹賀新年)’의 뜻은?',c:['새해에도 건강하세요','삼가 새해를 축하합니다','묵은 해를 보냅니다','복을 많이 받으세요'],a:1,p:10},
+{t:'short',q:'새해 첫날 아침, 떠오르는 해를 보러 가는 일을 세 글자로 하면?',a:'해맞이 (해돋이)',p:20},
+{t:'ox',q:'설날 떡국의 가래떡은 길게 뽑아 오래 살라는 뜻을 담고 있다.',a:'O',p:10},
+{t:'mc',q:'설날 아이들이 입는, 소매에 여러 색 줄무늬가 있는 저고리는?',c:['당저고리','색동저고리','회장저고리','배냇저고리'],a:1,p:10},
+{t:'mc',q:'설날 밤 내려와 신발을 신어 보고 맞으면 가져간다는 귀신은?',c:['도깨비','저승사자','야광귀','삼신할미'],a:2,p:10},
+{t:'mc',q:'정월대보름 아침에 호두·땅콩 같은 견과를 깨무는 풍습은?',c:['부럼 깨기','더위팔기','지신밟기','달집태우기'],a:0,p:10},
+{t:'ox',q:'정월대보름 아침에 마시는 찬 술을 ‘귀밝이술’이라고 한다.',a:'O',p:10},
+{t:'short',q:'설날 아침 웃어른께 새해 인사로 올리는 절을 두 글자로 하면?',a:'세배',p:20},
+{t:'mc',q:'우리 회사 창립 연도는? (문제 편집에서 바꿔 쓰세요)',c:['보기 1','보기 2','보기 3','보기 4'],a:0,p:30}]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.qs))S=SAMPLE();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.__dirty)window.__dirty()};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND={mc:'객관식',ox:'OX',short:'주관식'};
+let ac=null;
+
+/* 소리 */
+const beep=(f,d)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+
+/* 편집 */
+const renderEdit=()=>{
+  $('qlist').innerHTML=S.qs.map((q,i)=>`<div class="card" data-i="${i}">
+   <div class="row"><span class="n">${i+1}</span>
+    <select class="sm" data-f="t" aria-label="문제 유형">${Object.entries(KIND).map(([k,v])=>`<option value="${k}" ${q.t===k?'selected':''}>${v}</option>`).join('')}</select>
+    <label class="sm row" style="gap:6px"><span class="lbl">점수</span><input data-f="p" type="number" min="0" step="5" value="${q.p}" style="width:84px"></label>
+    <span style="flex:1"></span>
+    <button class="sm" data-mv="-1" aria-label="위로">↑</button><button class="sm" data-mv="1" aria-label="아래로">↓</button><button class="sm" data-del>삭제</button></div>
+   <textarea data-f="q" rows="2" aria-label="문제">${esc(q.q)}</textarea>
+   ${q.t==='mc'?`<div class="cg">${q.c.map((c,k)=>`<label><input type="radio" name="a${i}" value="${k}" ${q.a==k?'checked':''} data-f="a" aria-label="${k+1}번 정답"><input data-c="${k}" value="${esc(c)}" aria-label="보기 ${k+1}"></label>`).join('')}</div><span class="lbl">동그라미를 누른 보기가 정답입니다.</span>`
+   :q.t==='ox'?`<label class="row"><span class="lbl sm">정답</span><select data-f="a"><option ${q.a==='O'?'selected':''}>O</option><option ${q.a==='X'?'selected':''}>X</option></select></label>`
+   :`<label class="row"><span class="lbl sm">정답</span><input data-f="a" value="${esc(q.a)}"></label>`}
+  </div>`).join('')||'<p class="s">아직 문제가 없어요. 위의 ‘문제 추가’를 눌러 보세요.</p>';
+};
+const blank=t=>t==='mc'?{t,q:'',c:['','','',''],a:0,p:10}:t==='ox'?{t,q:'',a:'O',p:10}:{t,q:'',a:'',p:10};
+$('qlist').addEventListener('input',e=>{
+  const card=e.target.closest('[data-i]');if(!card)return;const q=S.qs[card.dataset.i],f=e.target.dataset.f;
+  if(e.target.dataset.c!=null)q.c[e.target.dataset.c]=e.target.value;
+  else if(f==='t'){const nq=blank(e.target.value);nq.q=q.q;nq.p=q.p;S.qs[card.dataset.i]=nq;save();return renderEdit()}
+  else if(f==='p')q.p=Math.max(0,+e.target.value||0);
+  else if(f==='a')q.a=q.t==='mc'?+e.target.value:e.target.value;
+  else if(f)q[f]=e.target.value;
+  save();
+});
+$('qlist').addEventListener('click',e=>{
+  const card=e.target.closest('[data-i]');if(!card)return;const i=+card.dataset.i;
+  if(e.target.matches('[data-del]')){S.qs.splice(i,1);save();renderEdit()}
+  const m=e.target.dataset.mv;if(m){const j=i+ +m;if(j<0||j>=S.qs.length)return;[S.qs[i],S.qs[j]]=[S.qs[j],S.qs[i]];save();renderEdit()}
+});
+$('add').onclick=()=>{S.qs.push(blank('mc'));save();renderEdit();const l=$('qlist').lastElementChild;l.scrollIntoView({behavior:'smooth',block:'center'});l.querySelector('textarea').focus()};
+const parse=txt=>txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+  const m=l.match(/^(객관식|ox|OX|주관식)\s*[:：]\s*(.*)$/);if(!m)return null;const p=m[2].split('|').map(s=>s.trim());
+  if(m[1]==='객관식'){if(p.length<6)return null;return{t:'mc',q:p[0],c:p.slice(1,5),a:Math.min(3,Math.max(0,(+p[5]||1)-1)),p:+p[6]||10}}
+  if(m[1].toUpperCase()==='OX')return{t:'ox',q:p[0],a:/^x$/i.test(p[1])?'X':'O',p:+p[2]||10};
+  return{t:'short',q:p[0],a:p[1]||'',p:+p[2]||10};
+});
+const bulk=rep=>{const r=parse($('bulk').value),ok=r.filter(Boolean);if(!ok.length){$('bMsg').textContent='형식에 맞는 줄을 찾지 못했어요. 위 예시처럼 “객관식:”으로 시작해 주세요.';return}
+  S.qs=rep?ok:S.qs.concat(ok);if(rep)S.cur=0;save();renderEdit();$('bMsg').textContent=`${ok.length}문제를 넣었어요.`+(r.length>ok.length?` 형식이 맞지 않은 ${r.length-ok.length}줄은 건너뛰었어요.`:'');$('bulk').value=''};
+$('bAdd').onclick=()=>bulk(false);$('bRep').onclick=()=>bulk(true);
+$('bCopy').onclick=async()=>{const t=S.qs.map(q=>q.t==='mc'?`객관식: ${q.q} | ${q.c.join(' | ')} | ${q.a+1} | ${q.p}`:q.t==='ox'?`OX: ${q.q} | ${q.a} | ${q.p}`:`주관식: ${q.q} | ${q.a} | ${q.p}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('bMsg').textContent='복사했어요. 메모장 등에 붙여넣어 보관하세요.'}catch(e){$('bulk').value=t;$('bMsg').textContent='복사가 막혀 있어 위 칸에 넣어 두었어요. 직접 선택해 복사하세요.'}};
+
+/* 설정 */
+const renderSet=()=>{$('sTitle').value=S.title;$('sTime').value=S.time;$('sWin').value=S.win||10;$('ttl').textContent=S.title;
+};
+$('sTitle').oninput=e=>{S.title=e.target.value.slice(0,40)||'퀴즈쇼';$('ttl').textContent=S.title;document.title=S.title+' · 진행자';save()};
+$('sWin').onchange=e=>{S.win=Math.max(1,Math.min(500,Math.round(+e.target.value)||10));e.target.value=S.win;save()};
+$('sTime').onchange=e=>{S.time=Math.max(5,Math.min(300,+e.target.value||20));e.target.value=S.time;save()};
+let armed=null;const twice=(btn,msg,fn)=>{if(armed===btn){armed=null;fn();$('sMsg').textContent=msg;btn.textContent=btn.dataset.l;return}armed=btn;btn.dataset.l=btn.dataset.l||btn.textContent;btn.textContent='한 번 더 누르면 실행';setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=btn.dataset.l}},3000)};
+$('rAll').onclick=e=>twice(e.currentTarget,'예시 문제로 되돌렸어요.',()=>{S=SAMPLE();save();renderSet()});
+
+/* 화면 전환·단축키 */
+const show=tab=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
+  if(tab==='edit')renderEdit();if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(window.__bar)window.__bar()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+/* ===== 휴대폰 참여 (Supabase) ===== */
+const SB='https://fyomrvlyhgirivfbscxy.supabase.co',PK='sb_publishable_ouNthuuUt-hmDZ3qUEOR2A_N69wIdoJ';
+const rpc=async(fn,args)=>{const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:PK,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();if(!r.ok)throw new Error(t||r.status);return t?JSON.parse(t):null};
+const HK='sinmu-host-v1';
+let HG=null;try{HG=JSON.parse(localStorage.getItem(HK))}catch(e){}
+let H=null,lkey='',ltick=null,deadline=0,busy=false,doneQ='',pollT=null,errN=0;
+const shown=new Set();
+const joinURL=()=>`${location.origin}${location.pathname.replace(/host(\.html)?$/,'')}?g=${HG?HG.id:''}`;
+let msgAt=0;const liveMsg=(t,keep)=>{if(keep&&Date.now()-msgAt<4000)return;if(!keep)msgAt=Date.now();$('lsub').textContent=t};
+const norm=s=>String(s??'').replace(/\s/g,'').toLowerCase();
+const buildKey=()=>S.qs.map(q=>q.t==='mc'?{q:q.q,t:'mc',c:q.c,a:q.a,p:q.p}:q.t==='ox'?{q:q.q,t:'ox',a:q.a,p:q.p}:{q:q.q,t:'short',a:String(q.a),p:q.p,acc:String(q.a).split(/[()\/,]/).map(norm).filter(Boolean)});
+const ansTxt=q=>q.t==='mc'?`${+q.a+1}번 ${q.c[q.a]}`:String(q.a);
+
+const poll=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
+  try{H=await rpc('host_poll',{p_gid:HG.id,p_tok:HG.token});errN=0;liveMsg('제한 시간 안에 맞히면 문제 점수를 모두 받아요. 같은 점수는 같은 순위예요.',1)}
+  catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
+  renderLive();pollT=setTimeout(poll,800)};
+const act=async(a,qi)=>{if(busy||!HG)return;busy=true;try{H=await rpc('host_action',{p_gid:HG.id,p_tok:HG.token,p_act:a,p_qi:qi??null});renderLive()}catch(e){liveMsg('처리하지 못했어요. 다시 눌러 주세요.')}busy=false};
+const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();
+  try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
+  catch(e){liveMsg('새 게임을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}busy=false;poll()};
+const revealL=()=>{if(!H||H.phase!=='q'||doneQ===H.id+H.qi)return;doneQ=H.id+H.qi;stopL();act('reveal');beep(660,.12);setTimeout(()=>beep(990,.3),130)};
+const stopL=()=>{clearInterval(ltick);ltick=null};
+const runL=()=>{stopL();const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));const el=$('lsec');if(el){el.textContent=s;$('larc').style.strokeDashoffset=276.5*(1-s/H.time);$('lring').classList.toggle('warn',s<=5)}
+  if(s<=3&&s>0&&el&&el.dataset.b!=s){el.dataset.b=s;beep(880,.15)}if(s<=0)revealL()};f();ltick=setInterval(f,250)};
+
+const renderRank=()=>{const t=(H&&H.top)||[],r=H&&H.phase==='r';
+  $('lrank').innerHTML=t.length&&H.phase!=='lobby'?t.map((p,i)=>`<div class="rk"><i>${1+t.filter(x=>x.s>p.s).length}</i><b>${esc(p.name)}${r&&p.g?`<small>+${p.g}</small>`:''}</b><span>${p.s}</span></div>`).join('')+(H.count>12?`<p style="color:var(--mute)">총 ${H.count}명 참가</p>`:''):`<p style="color:var(--mute)">${H?`${H.count}명 입장`:'아직 게임이 없어요.'}</p>`};
+const chHTML=(q,rv)=>{const d=(rv&&rv.dist)||{};
+  if(q.t==='mc')return`<div class="ch">${q.c.map((c,i)=>`<div class="${rv?(i==q.a?'right':'dim'):''}"><i>${i+1}</i><span>${esc(c)}</span>${rv?`<b class="cnt">${d[i]||0}명</b>`:''}</div>`).join('')}</div>`;
+  if(q.t==='ox')return`<div class="ch ox">${['O','X'].map(v=>`<div class="${rv?(v==q.a?'right':'dim'):''}">${v}${rv?`<b class="cnt">${d[v]||0}명</b>`:''}</div>`).join('')}</div>`;
+  return`<div class="ans ${rv?'on':''}">${rv?'정답: '+esc(q.a):'휴대폰에 답을 입력하세요'}</div>`};
+
+const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결과를 정리하는 중…</p>';lkey='';return}
+  const drawn=F.drawn||null,dset=new Set(drawn||[]);
+  const wins=F.confirmed.map(p=>({...p,d:false})).concat((F.tied||[]).filter(p=>dset.has(p.id)).map(p=>({...p,d:true})));
+  const rank=p=>1+F.confirmed.filter(x=>x.s>p.s).length;
+  const need=F.tied&&F.tied.length&&F.slots>0;
+  box.innerHTML=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span>${F.cut!=null?`<span class="chip">경계선 ${F.cut}점</span>`:''}</div>
+   <h2 class="q" style="min-height:0">${need&&!drawn?`확정 ${F.confirmed.length}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`}</h2>
+   <div class="wins">${wins.map(p=>`<div class="${p.d?'dw':''}"><i>${p.d?'추첨':rank(p)+'위'}</i><b>${esc(p.name)}${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}</b><span>${p.s}점</span></div>`).join('')}</div>
+   ${need?`<div class="tie"><h3>${F.cut}점 동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn?(dset.has(p.id)?'w':'x'):''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
+   <div class="navb">${need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>`:''}<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button></div>`;
+  $('lagain').onclick=e=>twice(e.currentTarget,'',newGame);
+  if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';
+    const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));if(++k%2)beep(500+Math.random()*400,.06)},120);
+    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;lkey='';renderLive();beep(523,.2);setTimeout(()=>beep(659,.2),200);setTimeout(()=>beep(784,.5),400)},wait)};
+};
+let drawing=false;
+const drawQR=el=>{if(!el)return;const keep=el.dataset.keep||el.innerHTML;el.dataset.keep=keep;const sz=Math.max(200,Math.floor(el.clientWidth||400)*(window.devicePixelRatio||1));
+  try{el.innerHTML='';new QRCode(el,{text:joinURL(),width:sz,height:sz,correctLevel:QRCode.CorrectLevel.L})}catch(e){el.innerHTML=keep}};
+const openQR=()=>{$('qrov').classList.remove('hide');$('bighost').textContent=location.host;$('bigpin').textContent=H?H.id:'';drawQR($('qrbig'));try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+const closeQR=()=>{$('qrov').classList.add('hide')};
+$('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
+let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
+const renderLive=()=>{
+  $('live').classList.toggle('lob',!!H&&H.phase==='lobby');
+  if(drawing){renderRank();return}
+  renderRank();const box=$('lstage');
+  const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':''):'none';
+  if(key!==lkey){lkey=key;
+    if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드와 입장 번호가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 빠르게 맞힐수록 점수가 높아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
+    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
+      drawQR($('qr'));$('qr').onclick=openQR;
+      $('cpy').onclick=async e=>{try{await navigator.clipboard.writeText(joinURL());e.target.textContent='복사됨'}catch(_){e.target.textContent='직접 선택해 복사하세요'}};
+      $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
+    else if(H.phase==='end'){stopL();renderEnd(box)}
+    else{const rv=H.phase==='r'?H.reveal:null,last=H.qi>=H.n-1,q=H.q;
+      box.innerHTML=`<div class="meta"><span class="chip">문제 ${H.qi+1} / ${H.n}</span><span class="chip g">${q.p}점</span><span class="chip" id="lans"></span>
+        ${rv?'':`<div class="timer"><div class="ring" id="lring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="9"/><circle id="larc" cx="50" cy="50" r="44" fill="none" stroke="#ded521" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5"/></svg><b id="lsec">${H.time}</b></div></div>`}</div>
+        <h2 class="q">${esc(q.q)}</h2>${chHTML(q,rv)}
+        <div class="navb">${rv?`<button class="main" id="lnext">${last?'최종 순위 발표':'다음 문제 →'}</button>`:`<button class="main" id="lrev">지금 정답 공개</button>`}</div>`;
+      if(rv){stopL();$('lnext').onclick=()=>act(last?'end':'start',last?(S.win||10):H.qi+1)}
+      else{$('lrev').onclick=revealL;deadline=Date.now()+(H.left_ms??H.time*1000);runL()}}
+  }
+  if(!H)return;
+  if(dirty&&gameOpen())liveMsg('문제 편집에서 고친 내용이 아직 반영되지 않았어요. ‘게임에 반영’을 눌러 주세요.',1);
+  if($('lnq'))$('lnq').textContent=H.n;
+  if($('lcnt')&&H.names){$('lcnt').textContent=H.count;const nb=$('lnames');const add=H.names.filter(n=>!shown.has(n));add.forEach(n=>shown.add(n));if(add.length)nb.insertAdjacentHTML('afterbegin',add.map(n=>`<span>${esc(n)}</span>`).join(''))}
+  if($('lans')){if(H.phase==='q'){$('lans').textContent=`응답 ${H.answered} / ${H.count}명`;deadline=Date.now()+H.left_ms;if(H.count&&H.answered>=H.count)setTimeout(revealL,600)}
+    else if(H.phase==='r')$('lans').textContent=`응답 ${H.answered}명 · 정답 ${H.reveal?.right??0}명`}
+};
+$('lnew').onclick=e=>twice(e.currentTarget,'',newGame);
+/* 편집 내용은 '게임에 반영' 버튼을 눌러야 진행 중인 게임에 들어감 (이미 낸 문제 제외) */
+let dirty=false,pushing=false;
+const gameOpen=()=>!!(HG&&H&&H.phase!=='end');
+window.__bar=()=>{const onEdit=!$('edit').classList.contains('hide')||!$('set').classList.contains('hide'),bar=$('sbar');
+  bar.classList.toggle('hide',!(onEdit&&gameOpen()));
+  $('sbt').textContent=pushing?'반영하는 중…':dirty?'고친 내용이 아직 진행 중인 게임에 반영되지 않았어요.':'진행 중인 게임과 내용이 같아요.';
+  $('sbb').disabled=!dirty||pushing;bar.classList.toggle('on',dirty)};
+window.__dirty=()=>{if(gameOpen()){dirty=true;window.__bar()}};
+$('sbb').onclick=async()=>{if(!gameOpen()||!S.qs.length)return;pushing=true;window.__bar();
+  try{H=await rpc('host_update',{p_gid:HG.id,p_tok:HG.token,p_title:S.title,p_key:buildKey(),p_time:S.time});dirty=false;lkey='';renderLive();$('sbt').textContent='';pushing=false;window.__bar();$('sbt').textContent='반영했어요. 이미 낸 문제는 그대로예요.'}
+  catch(e){pushing=false;window.__bar();$('sbt').textContent='반영하지 못했어요. 다시 눌러 주세요.'}};
+$('ttl').textContent=S.title;document.title=S.title+' · 진행자';poll();
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>퀴즈 참가</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* 참가자 휴대폰 화면: DMU 블루 무대 + 흰 보기판, 진행자 화면과 같은 세트 */
+:root{--red:#006ea9;--gold:#ded521}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#1f8fcc,var(--red) 50%,#004a73) fixed;color:#fff;font:16px/1.55 "Pretendard",system-ui,sans-serif}
+h1,h2,.big{font-family:"Pretendard",system-ui,sans-serif;font-weight:900;line-height:1.15;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pw{max-width:520px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+.ph{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:19px}
+.stat{display:grid;grid-template-columns:1fr 1fr;background:#fff;color:#1d2730;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.stat div{padding:16px 10px;display:grid;gap:2px;justify-items:center}.stat div+div{border-left:2px solid #e3ebf1}
+.stat small{font-size:17px;font-weight:700;color:#525051}
+.stat b{font-size:clamp(44px,14vw,64px);font-weight:900;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.stat em{font-style:normal;font-size:18px;font-weight:700;color:#525051}
+.code{background:var(--gold);color:#1d2730;border-radius:16px;padding:12px;display:grid;gap:2px}.code small{font-size:17px;font-weight:700}.code b{font-size:clamp(48px,15vw,72px);font-weight:900;letter-spacing:8px;line-height:1.05}.code em{font-style:normal;font-size:15px;font-weight:600}
+.ansl{font-size:21px;font-weight:700;margin:0}
+.note2{font-size:18px;margin:0;opacity:.95}
+.pw h2{font-size:clamp(24px,7vw,34px);text-wrap:balance}
+.msg{margin:auto 0;text-align:center;display:grid;gap:12px}
+.big{font-size:clamp(56px,17vw,100px);color:var(--gold)}
+input{background:#fff;color:#1d2730;border:0;border-radius:12px;font-size:20px;padding:14px;width:100%}
+.go{background:var(--gold);color:#1d2730;font-size:20px;font-weight:700;min-height:56px;width:100%}
+.go:disabled{opacity:.6}
+.pb{display:grid;gap:12px}
+.pb button{min-height:72px;background:#fff;color:#1d2730;font-size:20px;font-weight:700;text-align:left;display:flex;gap:12px;align-items:center;padding:10px 16px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.pb button i{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff}
+.pb.ox{grid-template-columns:1fr 1fr}.pb.ox button{justify-content:center;font:400 72px/1 "Pretendard",sans-serif;min-height:130px}
+.pb.ox button:first-child{color:#006ea9}.pb.ox button:last-child{color:#d6403a}
+.pb button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.err{min-height:1.5em;margin:0;color:#ffe08a}
+.small{opacity:.85;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="pw" id="app"><div class="msg"><h2>불러오는 중…</h2></div></main>
+<script>
+{
+const SB='https://fyomrvlyhgirivfbscxy.supabase.co',PK='sb_publishable_ouNthuuUt-hmDZ3qUEOR2A_N69wIdoJ';
+const rpc=async(fn,args)=>{const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:PK,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();if(!r.ok)throw new Error(t||r.status);return t?JSON.parse(t):null};
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gid=(new URLSearchParams(location.search).get('g')||'').replace(/\D/g,'').slice(0,6);
+const CK='sinmu-p-'+gid;
+let me=null;try{me=JSON.parse(localStorage.getItem(CK))}catch(e){}
+let gTitle='',st=null,vkey='',pollT=null,deadline=0,tick=null,sent={},errN=0;
+
+const head=()=>st?`<div class="ph"><span>${esc(st.name)}</span><span>${st.score}점</span></div>`:'';
+const msg=(h,sub='',big='',extra='')=>{app.innerHTML=head()+`<div class="msg">${big?`<div class="big">${big}</div>`:''}<h2>${h}</h2>${sub?`<p class="note2">${sub}</p>`:''}${extra}</div>`};
+const codeBox=()=>st.code?`<div class="code"><small>당첨 확인 번호</small><b>${esc(st.code)}</b><em>상품 받을 때 이 화면을 보여 주세요</em></div>`:'';
+const stat=()=>`<div class="stat"><div><small>내 순위</small><b>${st.rank}위</b><em>${st.total}명 중</em></div><div><small>내 점수</small><b>${st.score}</b><em>점</em></div></div>`;
+
+/* 1. 입장 번호 */
+if(!gid){app.innerHTML=`<div class="msg"><h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>
+  <form id="f" style="display:grid;gap:10px"><input id="pin" inputmode="numeric" maxlength="6" placeholder="입장 번호 6자리" aria-label="입장 번호" autocomplete="off"><button class="go">들어가기</button></form></div>`;
+  $('f').onsubmit=e=>{e.preventDefault();const v=$('pin').value.replace(/\D/g,'');if(v.length===6)location.search='?g='+v;else $('pin').focus()}}
+else if(!me){nameForm();rpc('game_info',{p_gid:gid}).then(i=>{if(!i){const e=$('er');if(e)e.textContent='입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.';return}
+  gTitle=i.title||'';if(gTitle){document.title=gTitle+' · 참가';const h=$('gt');if(h)h.textContent=gTitle}}).catch(()=>{})}else poll();
+
+/* 2. 이름 입력 */
+function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg"><h2 id="gt">${esc(gTitle||'퀴즈 입장')}</h2><p class="small">화면에 보일 이름을 적고 입장하세요.</p>
+  <form id="f" style="display:grid;gap:10px"><input id="nm" maxlength="16" placeholder="예: 김민지 (기획팀)" autocomplete="off" aria-label="이름"><button class="go" id="gb">입장하기</button><p class="err" id="er">${esc(err)}</p></form></div>`;
+  $('f').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();$('gb').disabled=true;
+    try{const r=await rpc('join_game',{p_gid:gid,p_name:n});me={pid:r.pid,token:r.token};try{localStorage.setItem(CK,JSON.stringify(me))}catch(_){}poll()}
+    catch(e){$('gb').disabled=false;$('er').textContent=/no game/.test(e.message)?'입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.':/dup name/.test(e.message)?'같은 이름이 이미 있어요. 이름 뒤에 소속을 붙여 주세요. 예: 김민지(기획팀)':/full/.test(e.message)?'참가 인원이 가득 찼어요.':'입장하지 못했어요. 잠시 후 다시 눌러 주세요.'}}}
+
+/* 3. 상태 확인 (2초 남짓마다) */
+async function poll(){clearTimeout(pollT);
+  try{st=await rpc('player_poll',{p_gid:gid,p_pid:me.pid,p_tok:me.token});errN=0;if(st.title&&document.title!==st.title+' · 참가')document.title=st.title+' · 참가';render()}
+  catch(e){if(/not player/.test(e.message)){me=null;try{localStorage.removeItem(CK)}catch(_){}return nameForm('게임이 새로 열렸어요. 다시 입장해 주세요.')}errN++;if(errN>=3&&!st)msg('연결이 불안정해요','자동으로 다시 연결하는 중이에요.')}
+  pollT=setTimeout(poll,nextWait())}
+/* 확인 간격: 정답 공개가 다가오면 촘촘하게, 대기 중엔 느슨하게 (서버 부담 ↔ 반응 속도) */
+function nextWait(){const j=Math.random()*300;if(!st)return 2000+j;
+  if(st.phase==='q'){const toDl=deadline-Date.now();
+    if(toDl>1500)return Math.min(1200,toDl-300)+j;      // 문제 푸는 중: 1.2초 간격, 마감 직전엔 마감에 맞춰
+    if(toDl>-4000)return 650+j;                          // 마감 앞뒤 몇 초: 0.65초 간격으로 정답 공개를 바로 받음
+    return 1500+j}                                       // 진행자가 공개를 늦추는 중
+  if(st.phase==='r')return 900+j;                        // 정답 화면: 다음 문제를 빨리 받음
+  return 2200+j}
+
+function render(){
+  const answered=st.answered||!!sent[st.qi];
+  const key=[st.phase,st.qi,answered,st.score,st.fs].join('|');
+  if(st.phase==='q'){deadline=Date.now()+st.left_ms}
+  if(key===vkey)return;vkey=key;clearInterval(tick);
+  if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','✓');
+  if(st.phase==='end'){const n=st.fn||10;
+    if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat());
+    if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`);
+    if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
+    return msg('최종 결과','수고하셨어요!','',stat())}
+  const q=st.q;
+  if(st.phase==='r'){const rv=st.reveal||{},a=q.t==='mc'?`${+rv.a+1}번 ${q.c[rv.a]}`:String(rv.a);
+    return msg(st.gain?'정답!':(answered?'아쉬워요':'시간 초과'),'',st.gain?'+'+st.gain:'✕',`<p class="ansl">정답: ${esc(a)}</p>`+stat())}
+  if(answered)return msg('답을 냈어요','정답 공개를 기다려 주세요.','…');
+  app.innerHTML=head()+`<p class="small" style="font-weight:700">문제 ${st.qi+1} / ${st.n} · ${q.p}점</p><div class="bar"><i id="br" style="width:100%"></i></div><h2>${esc(q.q)}</h2>`+
+    (q.t==='mc'?`<div class="pb">${q.c.map((c,i)=>`<button data-v="${i}"><i>${i+1}</i><span>${esc(c)}</span></button>`).join('')}</div>`
+    :q.t==='ox'?`<div class="pb ox"><button data-v="O">O</button><button data-v="X">X</button></div>`
+    :`<form id="sf" style="display:grid;gap:10px"><input id="sv" autocomplete="off" placeholder="정답 입력" aria-label="정답"><button class="go">제출</button></form>`)+`<p class="err" id="er"></p>`;
+  const qi=st.qi;
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>send(qi,b.dataset.v));
+  if($('sf'))$('sf').onsubmit=e=>{e.preventDefault();const v=$('sv').value.trim();if(v)send(qi,v)};
+  const f=()=>{const left=Math.max(0,deadline-Date.now());if($('br'))$('br').style.width=(100*left/(st.time*1000))+'%'};f();tick=setInterval(f,250);
+}
+async function send(qi,v){if(sent[qi])return;sent[qi]=true;vkey='';st={...st,answered:true};render();
+  for(let i=0;i<3;i++){try{const ok=await rpc('submit_answer',{p_gid:gid,p_pid:me.pid,p_tok:me.token,p_qi:qi,p_v:String(v)});if(!ok)msg('제출되지 않았어요','시간이 지났거나 다음 문제로 넘어갔어요.');return}catch(e){await new Promise(r=>setTimeout(r,600))}}
+  sent[qi]=false;vkey='';msg('답을 보내지 못했어요','인터넷 연결을 확인해 주세요. 시간이 남았으면 다시 고를 수 있어요.');setTimeout(()=>{vkey='';render()},1500)}
+}
+</script>
+</body>
+</html>
