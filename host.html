@@ -408,7 +408,7 @@ $('qsList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   if(t.dataset.load!==undefined){const x=qsSets[+t.dataset.load];
     twice(t,'',()=>{if(qsPw[x.name])qsDoLoad(x.name,qsPw[x.name]).then(ok=>{if(!ok){qsAsk={i:+t.dataset.load};qsRender()}});else{qsAsk={i:+t.dataset.load};qsRender();qsMsg(`‘${x.name}’의 비밀번호를 넣어 주세요. 이 컴퓨터에서는 다음부터 묻지 않아요.`)}});
     qsMsg('누르면 지금 편집 중인 문제가 이 세트로 바뀌어요. 한 번 더 누르세요.');return}
-  if(t.dataset.del!==undefined){const x=qsSets[+t.dataset.del];twice(t,'',()=>{if(qsPw[x.name])qsDoDel(x.name,qsPw[x.name]);else{qsAsk={i:+t.dataset.del,del:true};qsRender();qsMsg('지우려면 비밀번호를 넣어 주세요.')}});qsMsg('서버에서 이 세트를 지워요. 한 번 더 누르세요.')}});
+  if(t.dataset.del!==undefined){const x=qsSets[+t.dataset.del];qsAsk={i:+t.dataset.del,del:true};qsRender();qsMsg(`‘${x.name}’ 세트를 서버에서 지워요. 되돌릴 수 없으니 비밀번호를 직접 넣어 주세요.`)}});
 $('qsName').value=qsCur;if(qsCur&&qsPw[qsCur])$('qsPass').value=qsPw[qsCur];
 $('qsName').oninput=e=>{const n=e.target.value.trim();if(qsPw[n])$('qsPass').value=qsPw[n]};
 $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;
