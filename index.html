@@ -20,6 +20,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .stat div{padding:16px 10px;display:grid;gap:2px;justify-items:center}.stat div+div{border-left:2px solid #e3ebf1}
 .stat small{font-size:17px;font-weight:700;color:#525051}
 .stat b{font-size:clamp(44px,14vw,64px);font-weight:900;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.stat b .gd{font-size:.42em;vertical-align:.35em;margin-right:4px;letter-spacing:0}
 .stat em{font-style:normal;font-size:18px;font-weight:700;color:#525051}
 .code{background:var(--gold);color:#1d2730;border-radius:16px;padding:12px;display:grid;gap:2px}.code small{font-size:17px;font-weight:700}.code b{font-size:clamp(48px,15vw,72px);font-weight:900;letter-spacing:8px;line-height:1.05}.code em{font-style:normal;font-size:15px;font-weight:600}
 .ansl{font-size:21px;font-weight:700;margin:0}
@@ -60,7 +61,7 @@ let gTitle='',st=null,vkey='',pollT=null,deadline=0,tick=null,sent={},errN=0;
 const head=()=>st?`<div class="ph"><span>${esc(st.name)}</span><span>${st.score}점</span></div>`:'';
 const msg=(h,sub='',big='',extra='')=>{app.innerHTML=head()+`<div class="msg">${big?`<div class="big">${big}</div>`:''}<h2>${h}</h2>${sub?`<p class="note2">${sub}</p>`:''}${extra}</div>`};
 const codeBox=()=>st.code?`<div class="code"><small>당첨 확인 번호</small><b>${esc(st.code)}</b><em>상품 받을 때 이 화면을 보여 주세요</em></div>`:'';
-const stat=()=>`<div class="stat"><div><small>내 순위</small><b>${st.rank}위</b><em>${st.total}명 중</em></div><div><small>내 점수</small><b>${st.score}</b><em>점</em></div></div>`;
+const stat=()=>`<div class="stat"><div><small>내 순위</small><b>${st.same>1?'<span class="gd">공동</span>':''}${st.rank}위</b><em>${st.total}명 중${st.same>1?` · ${st.same}명 동점`:''}</em></div><div><small>내 점수</small><b>${st.score}</b><em>점</em></div></div>`;
 
 /* 1. 입장 번호 */
 if(!gid){app.innerHTML=`<div class="msg"><h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>

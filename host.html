@@ -346,11 +346,11 @@ const chHTML=(q,rv)=>{const d=(rv&&rv.dist)||{};
 const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결과를 정리하는 중…</p>';lkey='';return}
   const drawn=F.drawn||null,dset=new Set(drawn||[]);
   const wins=F.confirmed.map(p=>({...p,d:false})).concat((F.tied||[]).filter(p=>dset.has(p.id)).map(p=>({...p,d:true})));
-  const rank=p=>1+F.confirmed.filter(x=>x.s>p.s).length;
+  const rank=p=>1+F.confirmed.filter(x=>x.s>p.s).length;const sameN=p=>F.confirmed.filter(x=>x.s===p.s).length+(F.tied||[]).filter(x=>x.s===p.s).length;
   const need=F.tied&&F.tied.length&&F.slots>0;
   box.innerHTML=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span>${F.cut!=null?`<span class="chip">경계선 ${F.cut}점</span>`:''}</div>
    <h2 class="q" style="min-height:0">${need&&!drawn?`확정 ${F.confirmed.length}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`}</h2>
-   <div class="wins">${wins.map(p=>`<div class="${p.d?'dw':''}"><i>${p.d?'추첨':rank(p)+'위'}</i><b>${esc(p.name)}${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}</b><span>${p.s}점</span></div>`).join('')}</div>
+   <div class="wins">${wins.map(p=>`<div class="${p.d?'dw':''}"><i>${p.d?'추첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}</b><span>${p.s}점</span></div>`).join('')}</div>
    ${need?`<div class="tie"><h3>${F.cut}점 동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn?(dset.has(p.id)?'w':'x'):''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
    <div class="navb">${need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>`:''}<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button></div>`;
   $('lagain').onclick=e=>twice(e.currentTarget,'',newGame);
