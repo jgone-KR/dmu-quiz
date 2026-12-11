@@ -102,7 +102,8 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
 @media(max-width:600px){.cg{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
-.qsl{display:grid;gap:8px}.qsr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.qsl{display:grid;gap:8px}
+.qh{margin:0;background:light-dark(#e8f3fa,#10283a);color:var(--red);border-radius:10px;padding:10px 12px;line-height:1.7}.qh b{font-weight:800}.qh-l{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin-right:6px}.qh-s{color:var(--mute);font-size:13px;margin-left:4px}.qsr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .qsr.cur{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}.qsr .nm{flex:1 1 200px;font-weight:700;overflow-wrap:anywhere}.qsr .nm small{display:block;font-weight:400;color:var(--mute)}
 .qsr input{flex:0 1 180px}.qsr button{min-height:40px}
 .sbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
@@ -116,7 +117,7 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
     <p class="s">저장한 세트가 아래에 나와요. 불러오기를 누르고 비밀번호를 넣으면 지금 편집 중인 문제가 그 세트로 바뀌어요. 불러오기와 삭제는 매번 비밀번호가 필요해요.</p>
     <div id="qsList" class="qsl"><p class="s">목록을 불러오는 중…</p></div>
     <div class="row" style="margin-top:4px"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"><button id="qsSave" class="pri sm">지금 문제를 서버에 저장</button></div>
-    <p class="s" id="qsTitleHint" style="margin:0"></p>
+    <p id="qsTitleHint" class="qh"></p>
     <p class="s" id="qsMsg"></p>
   </div>
   <div id="qlist" style="display:grid;gap:12px"></div>
@@ -416,7 +417,7 @@ $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').val
   try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
-const qsHint=()=>{$('qsTitleHint').textContent=`함께 저장되는 설정: 행사 제목 ‘${S.title}’ · 제한 시간 ${S.time}초 · 선발 ${S.win||10}명 (설정 탭에서 바꿀 수 있어요)`};qsHint();
+const qsHint=()=>{$('qsTitleHint').innerHTML=`<span class="qh-l">함께 저장되는 설정</span> 행사 제목 <b>${esc(S.title)}</b> · 제한 시간 <b>${S.time}초</b> · 선발 <b>${S.win||10}명</b> <span class="qh-s">설정 탭에서 바꿀 수 있어요</span>`};qsHint();
 qsRefresh();window.qsRefreshG=()=>{qsHint();qsRefresh()};
 /* ---- 진행 이어받기 ---- */
 let rsShow=false;
