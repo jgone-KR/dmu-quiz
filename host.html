@@ -430,9 +430,9 @@ let qsArm=null,qsArmT=null;const qsDisarm=()=>{qsArm=null;clearTimeout(qsArmT);c
 $('qsName').addEventListener('input',()=>{if(qsArm)qsDisarm()});
 $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;
   if(!n){qsMsg('세트 이름을 적어 주세요.');return $('qsName').focus()}if(p.length<4){qsMsg('비밀번호를 4자 이상 적어 주세요.');return $('qsPass').focus()}if(!S.qs.length)return qsMsg('저장할 문제가 없어요.');
-  await qsRefresh();const ex=qsSets.find(x=>x.name===n);
+  await qsRefresh();const qn=t=>String(t).replace(/\s/g,'').toLowerCase();const ex=qsSets.find(x=>x.name===n)||qsSets.find(x=>qn(x.name)===qn(n));
   if(ex&&qsArm!==n){qsArm=n;const b=$('qsSave');b.textContent='덮어쓰기';b.classList.add('warnbtn');
-    qsMsg(`‘${n}’ 세트가 이미 있어요 (${ex.n}문제 · 행사 제목 ${ex.title||'(없음)'} · ${fmtD(ex.updated_at)} 저장). 지금 편집 중인 ${S.qs.length}문제로 덮어쓰려면 ‘덮어쓰기’를 한 번 더 누르세요. 새 세트로 저장하려면 다른 이름을 쓰세요.`);
+    qsMsg(`${ex.name===n?`‘${n}’ 세트가 이미 있어요`:`띄어쓰기만 다른 ‘${ex.name}’ 세트가 이미 있어서 같은 이름으로 봐요`} (${ex.n}문제 · 행사 제목 ${ex.title||'(없음)'} · ${fmtD(ex.updated_at)} 저장). ‘${ex.name}’을(를) 지금 편집 중인 ${S.qs.length}문제로 덮어쓰려면 ‘덮어쓰기’를 한 번 더 누르세요. 새 세트로 저장하려면 다른 이름을 쓰세요.`);
     clearTimeout(qsArmT);qsArmT=setTimeout(qsDisarm,10000);return}
   qsDisarm();
   qsMsg('저장하는 중…');
