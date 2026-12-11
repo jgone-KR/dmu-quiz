@@ -104,6 +104,7 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
 </style>
 <style>
 .qsl{display:grid;gap:8px}
+.warnbtn{background:#c0392b!important;border-color:#c0392b!important;color:#fff!important}
 .qh{margin:0;background:light-dark(#e8f3fa,#10283a);color:var(--red);border-radius:10px;padding:10px 12px;line-height:1.7}.qh b{font-weight:800}.qh-l{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin-right:6px}.qh-s{color:var(--mute);font-size:13px;margin-left:4px}.qsr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .qsr.cur{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}.qsr .nm{flex:1 1 200px;font-weight:700;overflow-wrap:anywhere}.qsr .nm small{display:block;font-weight:400;color:var(--mute)}
 .qsr input{flex:0 1 180px}.qsr button{min-height:40px}
@@ -425,8 +426,15 @@ $('qsList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   if(t.dataset.load!==undefined){const x=qsSets[+t.dataset.load];
     qsAsk={i:+t.dataset.load};qsRender();qsMsg(`‘${x.name}’의 비밀번호를 넣고 확인을 누르면, 지금 편집 중인 문제가 이 세트로 바뀌어요.`);return}
   if(t.dataset.del!==undefined){const x=qsSets[+t.dataset.del];qsAsk={i:+t.dataset.del,del:true};qsRender();qsMsg(`‘${x.name}’ 세트를 서버에서 지워요. 되돌릴 수 없으니 비밀번호를 직접 넣어 주세요.`)}});
+let qsArm=null,qsArmT=null;const qsDisarm=()=>{qsArm=null;clearTimeout(qsArmT);const b=$('qsSave');b.textContent='지금 문제를 서버에 저장';b.classList.remove('warnbtn')};
+$('qsName').addEventListener('input',()=>{if(qsArm)qsDisarm()});
 $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;
   if(!n){qsMsg('세트 이름을 적어 주세요.');return $('qsName').focus()}if(p.length<4){qsMsg('비밀번호를 4자 이상 적어 주세요.');return $('qsPass').focus()}if(!S.qs.length)return qsMsg('저장할 문제가 없어요.');
+  await qsRefresh();const ex=qsSets.find(x=>x.name===n);
+  if(ex&&qsArm!==n){qsArm=n;const b=$('qsSave');b.textContent='덮어쓰기';b.classList.add('warnbtn');
+    qsMsg(`‘${n}’ 세트가 이미 있어요 (${ex.n}문제 · 행사 제목 ${ex.title||'(없음)'} · ${fmtD(ex.updated_at)} 저장). 지금 편집 중인 ${S.qs.length}문제로 덮어쓰려면 ‘덮어쓰기’를 한 번 더 누르세요. 새 세트로 저장하려면 다른 이름을 쓰세요.`);
+    clearTimeout(qsArmT);qsArmT=setTimeout(qsDisarm,10000);return}
+  qsDisarm();
   qsMsg('저장하는 중…');
   try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);setSrv(false);window.__bar();$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
