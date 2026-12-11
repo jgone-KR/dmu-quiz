@@ -113,7 +113,7 @@ pre.fmt{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;white
 <main id="edit" class="wrap hide">
   <div class="row"><div><h2>문제 편집</h2><p class="s">바꾼 내용은 이 브라우저에 자동 저장됩니다. 처음 들어 있는 문제는 예시예요.</p></div><button class="pri sm" id="add">+ 문제 추가</button></div>
   <div class="card"><b>문제 세트 (서버에 저장)</b>
-    <p class="s">저장한 세트가 아래에 나와요. 세트를 누르면 지금 편집 중인 문제가 그 세트로 바뀌어요. 다른 컴퓨터에서는 처음 한 번만 비밀번호를 물어보고, 그다음부터는 누르기만 하면 돼요.</p>
+    <p class="s">저장한 세트가 아래에 나와요. 불러오기를 누르고 비밀번호를 넣으면 지금 편집 중인 문제가 그 세트로 바뀌어요. 불러오기와 삭제는 매번 비밀번호가 필요해요.</p>
     <div id="qsList" class="qsl"><p class="s">목록을 불러오는 중…</p></div>
     <div class="row" style="margin-top:4px"><input id="qsName" maxlength="40" placeholder="세트 이름 (예: 2027 시무식)" aria-label="세트 이름"><input id="qsPass" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="off"><button id="qsSave" class="pri sm">지금 문제를 서버에 저장</button></div>
     <p class="s" id="qsMsg"></p>
@@ -384,7 +384,7 @@ const renderLive=()=>{
 $('lnew').onclick=e=>twice(e.currentTarget,'',newGame);
 /* ---- 문제 세트 서버 저장·불러오기 (목록에서 눌러 불러오기) ---- */
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
-let qsPw=LS('sinmu-qspw')||{},qsCur=LS('sinmu-qscur')||'',qsSets=[],qsAsk=null;
+let qsPw={},qsCur=LS('sinmu-qscur')||'',qsSets=[],qsAsk=null;
 const qsMsg=t=>{$('qsMsg').textContent=t};
 const fmtD=d=>{try{const x=new Date(d);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`}catch(e){return ''}};
 const qsRender=()=>{const L=$('qsList');
@@ -393,10 +393,11 @@ const qsRender=()=>{const L=$('qsList');
     ${qsAsk&&qsAsk.i===i?`<input type="password" id="qsAskPw" placeholder="비밀번호" aria-label="${esc(x.name)} 비밀번호" autocomplete="off"><button class="pri" data-ok="${i}">${qsAsk.del?'삭제 확인':'확인'}</button><button data-cancel>취소</button>`
     :`<button class="pri" data-load="${i}">불러오기</button><button data-del="${i}">삭제</button>`}</div>`).join('');
   if($('qsAskPw')){$('qsAskPw').focus();$('qsAskPw').onkeydown=e=>{if(e.key==='Enter')L.querySelector('[data-ok]').click()}}};
+try{localStorage.removeItem('sinmu-qspw')}catch(e){}
 const qsRefresh=async()=>{try{qsSets=await rpc('list_qsets',{})||[];qsRender()}catch(e){$('qsList').innerHTML='<p class="s">목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'}};
 const qsDoLoad=async(name,pw)=>{qsMsg('불러오는 중…');
   try{const r=await rpc('load_qset',{p_name:name,p_pass:pw}),d=r.data||{};if(!Array.isArray(d.qs)||!d.qs.length)return qsMsg('세트에 문제가 없어요.');
-    qsPw[name]=pw;LS('sinmu-qspw',qsPw);qsCur=name;LS('sinmu-qscur',name);
+    qsCur=name;LS('sinmu-qscur',name);
     S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;S.cur=0;save();renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
     qsAsk=null;qsRender();qsMsg(`‘${name}’의 ${d.qs.length}문제와 설정을 불러왔어요.`+(gameOpen()?' 진행 중인 게임에 쓰려면 아래 ‘게임에 반영’을 누르세요.':''));return true}
   catch(err){if(/wrong pass/.test(err.message)){delete qsPw[name];LS('sinmu-qspw',qsPw);qsMsg('비밀번호가 맞지 않아요.');return false}qsMsg('불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return false}};
@@ -406,13 +407,12 @@ $('qsList').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   if(t.dataset.cancel!==undefined){qsAsk=null;qsRender();qsMsg('');return}
   if(t.dataset.ok!==undefined){const x=qsSets[+t.dataset.ok],pw=$('qsAskPw').value;if(!pw)return $('qsAskPw').focus();qsAsk.del?qsDoDel(x.name,pw):qsDoLoad(x.name,pw);return}
   if(t.dataset.load!==undefined){const x=qsSets[+t.dataset.load];
-    twice(t,'',()=>{if(qsPw[x.name])qsDoLoad(x.name,qsPw[x.name]).then(ok=>{if(!ok){qsAsk={i:+t.dataset.load};qsRender()}});else{qsAsk={i:+t.dataset.load};qsRender();qsMsg(`‘${x.name}’의 비밀번호를 넣어 주세요. 이 컴퓨터에서는 다음부터 묻지 않아요.`)}});
-    qsMsg('누르면 지금 편집 중인 문제가 이 세트로 바뀌어요. 한 번 더 누르세요.');return}
+    qsAsk={i:+t.dataset.load};qsRender();qsMsg(`‘${x.name}’의 비밀번호를 넣고 확인을 누르면, 지금 편집 중인 문제가 이 세트로 바뀌어요.`);return}
   if(t.dataset.del!==undefined){const x=qsSets[+t.dataset.del];qsAsk={i:+t.dataset.del,del:true};qsRender();qsMsg(`‘${x.name}’ 세트를 서버에서 지워요. 되돌릴 수 없으니 비밀번호를 직접 넣어 주세요.`)}});
 $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').value;
   if(!n){qsMsg('세트 이름을 적어 주세요.');return $('qsName').focus()}if(p.length<4){qsMsg('비밀번호를 4자 이상 적어 주세요.');return $('qsPass').focus()}if(!S.qs.length)return qsMsg('저장할 문제가 없어요.');
   qsMsg('저장하는 중…');
-  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsPw[n]=p;LS('sinmu-qspw',qsPw);qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
+  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
 qsRefresh();window.qsRefreshG=qsRefresh;
