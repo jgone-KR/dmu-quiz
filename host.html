@@ -375,7 +375,7 @@ const renderLive=()=>{
   if(dirty&&gameOpen())liveMsg('문제 편집에서 고친 내용이 아직 반영되지 않았어요. ‘게임에 반영’을 눌러 주세요.',1);
   if($('lnq'))$('lnq').textContent=H.n;
   if($('lcnt')&&H.names){$('lcnt').textContent=H.count;const nb=$('lnames');const add=H.names.filter(n=>!shown.has(n));add.forEach(n=>shown.add(n));if(add.length)nb.insertAdjacentHTML('afterbegin',add.map(n=>`<span>${esc(n)}</span>`).join(''))}
-  if($('lans')){if(H.phase==='q'){$('lans').textContent=`응답 ${H.answered} / ${H.count}명`;deadline=Date.now()+H.left_ms;if(H.count&&H.answered>=H.count)setTimeout(revealL,600)}
+  if($('lans')){if(H.phase==='q'){$('lans').textContent=`응답 ${H.answered} / ${H.count}명`+(H.count&&H.answered>=H.count?' · 모두 응답':'');deadline=Date.now()+H.left_ms}
     else if(H.phase==='r')$('lans').textContent=`응답 ${H.answered}명 · 정답 ${H.reveal?.right??0}명`}
 };
 $('lnew').onclick=e=>twice(e.currentTarget,'',newGame);
