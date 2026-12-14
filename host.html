@@ -386,7 +386,7 @@ const poll=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
   catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
   renderLive();pollT=setTimeout(poll,800)};
 const act=async(a,qi)=>{if(busy||!HG)return;busy=true;try{H=await rpc('host_action',{p_gid:HG.id,p_tok:HG.token,p_act:a,p_qi:qi??null});renderLive()}catch(e){liveMsg('처리하지 못했어요. 다시 눌러 주세요.')}busy=false};
-const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>clearTimeout(x.t));
+const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>{clearTimeout(x.t);clearInterval(x.spin)});
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
   catch(e){liveMsg('새 게임을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}busy=false;poll()};
 const revealL=()=>{if(!H||H.phase!=='q'||doneQ===H.id+H.qi)return;doneQ=H.id+H.qi;stopL();act('reveal');beep(660,.12);setTimeout(()=>beep(990,.3),130)};
@@ -448,11 +448,14 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
    <div class="navb">${!done?`<button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:dr!=null?`<button class="main" id="ldnext">${dr?'다음':'첫 번째'} 당첨자 공개 (남은 ${drawn.length-dr}명)</button>`:need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:again}</div>`;
   if($('lagain'))bindAgain();
   if($('lskip'))$('lskip').onclick=finish;
+  clearInterval(st.spin);if(dr!=null&&dr<(drawn||[]).length)st.spin=setInterval(()=>{if(st.dr==null||!H||H.id!==gid){clearInterval(st.spin);return}
+    const cs=[...box.querySelectorAll('#tnames span:not(.w)')],n=Math.min(drawn.length-st.dr,cs.length),pick=new Set();cs.forEach(c=>c.classList.remove('hl'));
+    while(pick.size<n)pick.add(Math.floor(Math.random()*cs.length));pick.forEach(x=>cs[x].classList.add('hl'))},120);
   if($('ldnext'))$('ldnext').onclick=()=>{const D=drawn,i=st.dr,b=$('ldnext');if(i==null||i>=D.length)return;const el=box.querySelector(`[data-di="${i}"]`);
     if(el){el.classList.remove('back');el.classList.add('flip');try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
-    const c=box.querySelector(`#tnames [data-id="${D[i]}"]`);if(c)c.classList.add('w');BGM.hit();st.dr=i+1;const left=D.length-st.dr;
+    const c=box.querySelector(`#tnames [data-id="${D[i]}"]`);if(c){c.classList.remove('hl');c.classList.add('w')}BGM.hit();st.dr=i+1;const left=D.length-st.dr;
     if(left>0){b.textContent=`다음 당첨자 공개 (남은 ${left}명)`;return}
-    b.disabled=true;b.textContent='추첨 발표 끝!';st.t=setTimeout(()=>{if(!H||H.id!==gid)return;st.dr=null;st.dsent=1;act('drawshow');renderEnd(box);BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},1400)};
+    clearInterval(st.spin);box.querySelectorAll('#tnames .hl').forEach(c=>c.classList.remove('hl'));b.disabled=true;b.textContent='추첨 발표 끝!';st.t=setTimeout(()=>{if(!H||H.id!==gid)return;st.dr=null;st.dsent=1;act('drawshow');renderEnd(box);BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},1400)};
   if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';BGM.set('roll');
     const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));if(++k%2)beep(500+Math.random()*400,.06)},120);
     drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;st.dr=0;lkey='';renderLive();if(!((H&&H.final&&H.final.drawn)||[]).length){st.dr=null;renderEnd(box)}else{BGM.set('roll');setTimeout(()=>{const b=$('ldnext');if(b)b.focus()},50)}},wait)};
