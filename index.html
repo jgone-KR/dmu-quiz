@@ -88,7 +88,8 @@ function nextWait(){const j=Math.random()*300;if(!st)return 2000+j;
     if(toDl>1500)return Math.min(1200,toDl-300)+j;      // 문제 푸는 중: 1.2초 간격, 마감 직전엔 마감에 맞춰
     if(toDl>-4000)return 650+j;                          // 마감 앞뒤 몇 초: 0.65초 간격으로 정답 공개를 바로 받음
     return 1500+j}                                       // 진행자가 공개를 늦추는 중
-  if(st.phase==='r')return 900+j;                        // 정답 화면: 다음 문제를 빨리 받음
+  if(st.phase==='r')return 900+j;
+  if(st.phase==='end'&&st.fs==='wait')return 1200+j;                        // 정답 화면: 다음 문제를 빨리 받음
   return 2200+j}
 
 let mine={},typed={},pending=false;
@@ -101,6 +102,7 @@ function render(force){
   if(key===vkey&&!force)return;vkey=key;clearInterval(tick);
   if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','✓');
   if(st.phase==='end'){const n=st.fn||10;
+    if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근');
     if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat());
     if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`);
     if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());

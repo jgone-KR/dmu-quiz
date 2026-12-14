@@ -31,6 +31,7 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
 .top h1{font-size:24px;flex:1 1 auto;letter-spacing:.5px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.tabs #bgmBtn[aria-pressed=true]{background:var(--gold);color:#1d2730;border-color:var(--gold)}
 .tabs button[aria-selected=true]{background:#fff;color:var(--red2);border-color:#fff}
 </style>
 <header class="top">
@@ -40,6 +41,7 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
     <button data-tab="edit" aria-selected="false">문제 편집</button>
     <button data-tab="sets" aria-selected="false">문제 세트</button>
     <button data-tab="set" aria-selected="false">설정</button>
+    <button id="bgmBtn" aria-pressed="false">BGM 꺼짐</button>
     <button id="fs" title="전체 화면">전체 화면</button>
   </nav>
 </header>
@@ -141,6 +143,7 @@ OX: 문제 | O 또는 X | 점수
   <h2>설정</h2>
   <div class="card">
     <label class="lbl" for="sTitle">행사 제목 (진행 화면과 참가자 휴대폰에 표시돼요)</label><input id="sTitle">
+    <label class="lbl" for="sVol">배경 음악 음량 (위쪽 BGM 버튼으로 켜고 끄기)</label><input id="sVol" type="range" min="0" max="1" step="0.05">
     <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
     <label class="lbl" for="sWin">최종 선발 인원 (동점이면 경계선에서 추첨)</label><input id="sWin" type="number" min="1" max="500" step="1">
   </div>
@@ -186,11 +189,28 @@ OX: 문제 | O 또는 X | 점수
 .rk small{color:var(--ok);font-weight:700;margin-left:6px}
 @media(max-width:700px){.lobby{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.url{justify-content:center}}
 
-.wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;position:relative;z-index:1}
-.wins div{background:#fff;color:#1d2730;border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;animation:pop .35s both}
-.wins i{font-style:normal;font-weight:900;color:var(--red);white-space:nowrap}.wins b{overflow-wrap:anywhere}.wins span{font-weight:700;white-space:nowrap}
-.wins .cd{display:block;font-style:normal;font-size:13px;font-weight:700;color:#525051;letter-spacing:1px}
-.wins .dw{box-shadow:0 0 0 3px var(--gold)}.wins .dw i{color:#1d2730;background:var(--gold);border-radius:6px;padding:0 6px}
+.wins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative;z-index:1;perspective:900px}
+@media(max-width:1200px){.wins{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:900px){.wins{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.wins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wins div{background:#fff;color:#1d2730;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-height:136px;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.wins i{font-style:normal;font-weight:900;color:var(--red);font-size:clamp(16px,1.5vw,20px);white-space:nowrap}
+.wins b{font-size:clamp(18px,1.8vw,24px);font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.wins span{margin-top:auto;font-weight:900;font-size:clamp(18px,1.7vw,24px);white-space:nowrap}
+.wins .cd{display:block;font-style:normal;font-size:14px;font-weight:700;color:#525051;letter-spacing:1px}
+.wins .dw{box-shadow:0 0 0 4px var(--gold),0 6px 0 rgba(0,0,0,.18)}.wins .dw i{color:#1d2730;background:var(--gold);border-radius:6px;padding:0 6px;align-self:flex-start}
+.wins .back{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}.wins .back>*{visibility:hidden}
+.wins .back::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 54px "Pretendard",sans-serif;color:rgba(255,255,255,.7)}
+.wins .flip{animation:flipin .6s both}@keyframes flipin{from{transform:rotateY(90deg) scale(.9);opacity:.3}60%{transform:rotateY(-8deg) scale(1.05)}to{transform:none;opacity:1}}
+.endintro{position:relative;z-index:1;margin:auto 0;text-align:center;display:grid;gap:12px}.endintro p{margin:0;font-size:clamp(20px,2.4vw,30px);font-weight:800;color:var(--gold)}
+.endintro h2{font-size:clamp(40px,6vw,84px);text-wrap:balance}.endintro .sub{color:#fff;opacity:.85;font-weight:600}
+.lleft{font-size:.45em;color:var(--gold);margin-left:12px;white-space:nowrap}
+.chip{font-size:17px}
+.board{max-height:calc(100vh - 66px);position:sticky;top:0;min-height:0}
+#lrank{flex:1;min-height:0;overflow-y:auto;cursor:grab;margin:0 -6px;padding:0 6px;overscroll-behavior:contain;user-select:none}#lrank.drag{cursor:grabbing}
+.rr{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:17px}
+.rr i{font-style:normal;font-weight:900;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}.rr i small{font-size:11px;font-weight:700;margin-right:3px;color:var(--mute)}
+.rr b{font-weight:700;overflow-wrap:anywhere}.rr span{font-weight:900;font-variant-numeric:tabular-nums}
+.rr.r1 i{color:#b8860b}.rr.r1,.rr.r2,.rr.r3{background:light-dark(#fffbe0,#2b2a10)}
+.rr-end{color:var(--mute);font-size:14px;margin:10px 0 4px}
 .tie{position:relative;z-index:1;background:rgba(0,0,0,.2);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.tie h3{margin:0;font-size:20px}
 .tie .names span{transition:background .1s,transform .1s}.tie .names .hl{background:var(--gold);transform:scale(1.08)}
 .tie .names .w{background:var(--gold);font-weight:900}.tie .names .x{opacity:.35}
@@ -201,6 +221,7 @@ OX: 문제 | O 또는 X | 점수
   <aside class="board">
     <h2>실시간 순위</h2>
     <p class="s" id="lsub" style="margin:0;color:var(--mute)">제한 시간 안에 맞히면 문제 점수를 모두 받아요. 같은 점수는 같은 순위예요.</p>
+    <p class="s" style="margin:0;color:var(--mute);font-size:13px">끌어 올리거나 스크롤하면 전체 순위를 볼 수 있어요</p>
     <div id="lrank"></div>
     <div class="foot"><button id="lnew">새 게임 열기</button></div>
   </aside>
@@ -252,6 +273,35 @@ let ac=null;
 
 /* 소리 */
 const beep=(f,d)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+/* ---- 배경 음악: 브라우저에서 직접 연주하는 자체 제작 음악 (외부 음원 파일 없음) ---- */
+const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,step=0,next=0,nbuf=null;
+  try{const o=JSON.parse(localStorage.getItem('sinmu-bgm')||'null');if(o){on=!!o.on;vol=o.vol??0.5}}catch(e){}
+  const persist=()=>{try{localStorage.setItem('sinmu-bgm',JSON.stringify({on,vol}))}catch(e){}};
+  const init=()=>{if(ctx)return true;try{ctx=ac=ac||new AudioContext();master=ctx.createGain();master.gain.value=vol*.4;master.connect(ctx.destination);return true}catch(e){return false}};
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  const tone=(t,m,d,type,g)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=type;o.frequency.value=hz(m);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(master);o.start(t);o.stop(t+d+.05)};
+  const noise=(t,d,g,hp)=>{if(!nbuf){nbuf=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),a=ctx.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=hp;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(a);a.connect(master);s.start(t);s.stop(t+d+.02)};
+  const kick=(t,g=.55)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.15);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(a);a.connect(master);o.start(t);o.stop(t+.25)};
+  const T={
+    /* 대기·정답 화면: 밝은 C-Am-F-G 진행 */
+    lobby:{bpm:112,len:64,play(i,t,s){const P=[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,55,59,62]],c=P[Math.floor(i/16)%4];
+      if(i%4===0)kick(t,.4);if(i%4===2)noise(t,.05,.06,7000);if(i%8===0)tone(t,c[0],s*3.5,'triangle',.32);
+      if(i%2===0)tone(t,c[1+((i/2)%3)]+12,s*1.6,'square',.04);
+      const M=[72,0,74,76,0,79,76,0,74,0,72,74,76,0,72,0],m=M[i%16];if(m&&Math.floor(i/16)%2)tone(t,m,s*1.8,'triangle',.11)}},
+    /* 문제 푸는 중: 긴장감 있는 단조 반복 */
+    think:{bpm:126,len:32,play(i,t,s){const r=[45,45,41,43][Math.floor(i/8)%4];
+      if(i%2===0)tone(t,r-12,s*1.2,'sawtooth',.06);if(i%4===0)noise(t,.03,.1,8000);if(i%8===4)tone(t,r+19,s*2,'square',.03);if(i%16===0)kick(t,.45)}},
+    /* 순위 발표 중: 드럼롤 */
+    roll:{bpm:150,len:4,play(i,t){noise(t,.06,.08+.02*(i%2),1500)}}};
+  const tick=()=>{if(!track||!ctx)return;const tr=T[track],s=60/tr.bpm/4;while(next<ctx.currentTime+.15){tr.play(step%tr.len,next,s);next+=s;step++}};
+  const run=()=>{clearInterval(timer);timer=null;if(!on||!track||!init())return;if(ctx.state==='suspended')ctx.resume();step=0;next=ctx.currentTime+.05;timer=setInterval(tick,30)};
+  return{set(n){if(n===track)return;track=n;run()},
+    toggle(){on=!on;persist();run();return on},isOn:()=>on,
+    vol(v){vol=v;persist();if(master)master.gain.value=vol*.4},getVol:()=>vol,
+    hit(){if(!on||!init())return;const t=ctx.currentTime+.02;kick(t,.7);noise(t,.45,.16,2500)},
+    fanfare(){if(!on||!init())return;const t=ctx.currentTime+.05;[60,64,67,72,67,72,76].forEach((m,k)=>tone(t+k*.13,m,.4,'square',.1));
+      [72,76,79].forEach(m=>tone(t+.95,m,1.5,'triangle',.25));noise(t+.95,1.2,.18,3000);kick(t+.95,.8)}}})();
 
 /* 편집 */
 const renderEdit=()=>{
@@ -327,7 +377,7 @@ const poll=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
   catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
   renderLive();pollT=setTimeout(poll,800)};
 const act=async(a,qi)=>{if(busy||!HG)return;busy=true;try{H=await rpc('host_action',{p_gid:HG.id,p_tok:HG.token,p_act:a,p_qi:qi??null});renderLive()}catch(e){liveMsg('처리하지 못했어요. 다시 눌러 주세요.')}busy=false};
-const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();
+const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>clearTimeout(x.t));
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
   catch(e){liveMsg('새 게임을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}busy=false;poll()};
 const revealL=()=>{if(!H||H.phase!=='q'||doneQ===H.id+H.qi)return;doneQ=H.id+H.qi;stopL();act('reveal');beep(660,.12);setTimeout(()=>beep(990,.3),130)};
@@ -335,35 +385,64 @@ const stopL=()=>{clearInterval(ltick);ltick=null};
 const runL=()=>{stopL();const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));const el=$('lsec');if(el){el.textContent=s;$('larc').style.strokeDashoffset=276.5*(1-s/H.time);$('lring').classList.toggle('warn',s<=5)}
   if(s<=3&&s>0&&el&&el.dataset.b!=s){el.dataset.b=s;beep(880,.15)}if(s<=0)revealL()};f();ltick=setInterval(f,250)};
 
-const renderRank=()=>{const gs=(H&&H.groups)||[],box=$('lrank');
-  if(!H){box.innerHTML='<p style="color:var(--mute)">아직 게임이 없어요.</p>';return}
-  if(H.phase==='lobby'||!gs.length){box.innerHTML=`<p style="color:var(--mute)">${H.count}명 입장</p>`;return}
-  if(gs.length===1&&gs[0].s===0){box.innerHTML=`<p style="color:var(--mute)">첫 정답이 공개되면 순위가 나와요.<br>${H.count}명 참가 중</p>`;return}
-  let rank=1,seen=0,out=[];
-  for(const g of gs){if((seen>=12&&out.length>=3)||out.length>=6)break;const more=g.c-g.names.length;
-    out.push(`<div class="rg"><div class="rg-h"><i>${rank}위</i><b>${g.s}점</b><span>${g.c>1?`${g.c}명 공동`:'1명'}</span></div><div class="rg-n">${g.names.map(esc).join(', ')}${more>0?` <em>외 ${more}명</em>`:''}</div></div>`);
-    rank+=g.c;seen+=g.c}
-  box.innerHTML=out.join('')+`<p style="color:var(--mute);margin:10px 0 0">총 ${H.count}명 참가 · 같은 점수는 이름 가나다순</p>`};
+let rkSig='';
+const renderRank=()=>{const box=$('lrank');
+  if(!H){rkSig='';box.innerHTML='<p style="color:var(--mute)">아직 게임이 없어요.</p>';return}
+  const all=H.all;
+  if(H.phase==='lobby'||!all){const t=`${H.count}명 입장`;if(rkSig!==t){rkSig=t;box.innerHTML=`<p style="color:var(--mute)">${t}</p>`}return}
+  if(!all.some(x=>x.s>0)){const t=`z${H.count}`;if(rkSig!==t){rkSig=t;box.innerHTML=`<p style="color:var(--mute)">첫 정답이 공개되면 순위가 나와요.<br>${H.count}명 참가 중</p>`}return}
+  const sig=H.id+':'+all.map(x=>x.n+x.s).join('|');if(sig===rkSig)return;rkSig=sig;
+  const cnt={};all.forEach(x=>cnt[x.s]=(cnt[x.s]||0)+1);
+  let rank=0,prev=null;const top=box.scrollTop;
+  box.innerHTML=all.map((x,i)=>{if(x.s!==prev){rank=i+1;prev=x.s}const tie=cnt[x.s]>1;
+    return `<div class="rr${rank<=3?' r'+rank:''}"><i>${tie?'<small>공동</small>':''}${rank}</i><b>${esc(x.n)}</b><span>${x.s}</span></div>`}).join('')+`<p class="rr-end">총 ${all.length}명 · 같은 점수는 이름 가나다순</p>`;
+  box.scrollTop=top};
+/* 순위표 마우스로 끌어서 내리기 (터치·휠은 기본으로 됨) */
+(()=>{const b=$('lrank');let y0=null,s0=0,moved=false;
+  b.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;y0=e.clientY;s0=b.scrollTop;moved=false;b.classList.add('drag')});
+  window.addEventListener('pointermove',e=>{if(y0===null)return;const dy=e.clientY-y0;if(Math.abs(dy)>3)moved=true;b.scrollTop=s0-dy});
+  window.addEventListener('pointerup',()=>{y0=null;b.classList.remove('drag')})})();
 const chHTML=(q,rv)=>{const d=(rv&&rv.dist)||{};
   if(q.t==='mc')return`<div class="ch">${q.c.map((c,i)=>`<div class="${rv?(i==q.a?'right':'dim'):''}"><i>${i+1}</i><span>${esc(c)}</span>${rv?`<b class="cnt">${d[i]||0}명</b>`:''}</div>`).join('')}</div>`;
   if(q.t==='ox')return`<div class="ch ox">${['O','X'].map(v=>`<div class="${rv?(v==q.a?'right':'dim'):''}">${v}${rv?`<b class="cnt">${d[v]||0}명</b>`:''}</div>`).join('')}</div>`;
   return`<div class="ans ${rv?'on':''}">${rv?'정답: '+esc(q.a):'휴대폰에 답을 입력하세요'}</div>`};
 
+const endSt={};
 const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결과를 정리하는 중…</p>';lkey='';return}
-  const drawn=F.drawn||null,dset=new Set(drawn||[]);
-  const wins=F.confirmed.map(p=>({...p,d:false})).concat((F.tied||[]).filter(p=>dset.has(p.id)).map(p=>({...p,d:true})));
+  const drawn=F.drawn||null,dset=new Set(drawn||[]),C=F.confirmed.length;
   const rank=p=>1+F.confirmed.filter(x=>x.s>p.s).length;const sameN=p=>F.confirmed.filter(x=>x.s===p.s).length+(F.tied||[]).filter(x=>x.s===p.s).length;
   const need=F.tied&&F.tied.length&&F.slots>0;
-  box.innerHTML=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span>${F.cut!=null?`<span class="chip">경계선 ${F.cut}점</span>`:''}</div>
-   <h2 class="q" style="min-height:0">${need&&!drawn?`확정 ${F.confirmed.length}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`}</h2>
-   <div class="wins">${wins.map(p=>`<div class="${p.d?'dw':''}"><i>${p.d?'추첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}</b><span>${p.s}점</span></div>`).join('')}</div>
-   ${need?`<div class="tie"><h3>${F.cut}점 동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn?(dset.has(p.id)?'w':'x'):''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
-   <div class="navb">${need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>`:''}<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button></div>`;
-  $('lagain').onclick=e=>twice(e.currentTarget,'',newGame);
-  if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';
+  const st=endSt[H.id]||(endSt[H.id]={stage:H.announced?'done':'intro',shown:0,t:null});
+  const meta=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span>${F.cut!=null&&st.stage==='done'?`<span class="chip">경계선 ${F.cut}점</span>`:''}</div>`;
+  const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button>`;
+  const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
+  /* 2) 발표 중·발표 후 */
+  const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set('lobby')},4500)};
+  const stepR=()=>{if(st.stage!=='rolling'||!H||H.id!==gid)return;st.shown++;const k=C-st.shown,el=box.querySelector(`[data-k="${k}"]`);
+    if(el){el.classList.remove('back');el.classList.add('flip');try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}BGM.hit();
+    const left=C-st.shown;$('lleft').textContent=left>0?`남은 순위 ${left}명`:'';
+    if(left<=0){st.t=setTimeout(finish,1200);return}
+    st.t=setTimeout(stepR,left<=3?2600:1300)};
+  /* 1) 발표 전 */
+  if(st.stage==='intro'){BGM.set(null);
+    box.innerHTML=meta+`<div class="endintro"><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명 · 아래 순위부터 한 명씩 공개해요</p></div>
+      <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
+    bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');st.t=setTimeout(stepR,1400)};return}
+  const done=st.stage==='done';
+  const wins=F.confirmed.map((p,k)=>({...p,k,d:false})).concat(done?(F.tied||[]).filter(p=>dset.has(p.id)).map(p=>({...p,k:-1,d:true})):[]);
+  const card=p=>{const hidden=!done&&p.k>=0&&(C-1-p.k)>=st.shown;
+    return `<div class="${p.d?'dw':''}${hidden?' back':''}" data-k="${p.k}"><i>${p.d?'추첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}</b>${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}<span>${p.s}점</span></div>`};
+  box.innerHTML=meta+`<h2 class="q" style="min-height:0">${!done?'최종 순위 발표 중':need&&!drawn?`확정 ${C}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`} <small id="lleft" class="lleft">${!done&&C-st.shown>0?`남은 순위 ${C-st.shown}명`:''}</small></h2>
+   <div class="wins">${wins.map(card).join('')}</div>
+   ${done&&need?`<div class="tie"><h3>${F.cut}점 동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn?(dset.has(p.id)?'w':'x'):''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
+   <div class="navb">${!done?`<button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:again}</div>`;
+  if($('lagain'))bindAgain();
+  if($('lskip'))$('lskip').onclick=finish;
+  if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';BGM.set('roll');
     const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));if(++k%2)beep(500+Math.random()*400,.06)},120);
-    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;lkey='';renderLive();beep(523,.2);setTimeout(()=>beep(659,.2),200);setTimeout(()=>beep(784,.5),400)},wait)};
+    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;lkey='';renderLive();BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},wait)};
 };
+
 let drawing=false;
 const drawQR=el=>{if(!el)return;const keep=el.dataset.keep||el.innerHTML;el.dataset.keep=keep;const sz=Math.max(200,Math.floor(el.clientWidth||400)*(window.devicePixelRatio||1));
   try{el.innerHTML='';new QRCode(el,{text:joinURL(),width:sz,height:sz,correctLevel:QRCode.CorrectLevel.L})}catch(e){el.innerHTML=keep}};
@@ -376,7 +455,7 @@ const renderLive=()=>{
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
   const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':''):'none';
-  if(key!==lkey){lkey=key;
+  if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',q:'think',r:'lobby'}[H.phase]||null);
     if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드와 입장 번호가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 빠르게 맞힐수록 점수가 높아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
     else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
@@ -399,6 +478,9 @@ const renderLive=()=>{
     else if(H.phase==='r')$('lans').textContent=`응답 ${H.answered}명 · 정답 ${H.reveal?.right??0}명`}
 };
 $('lnew').onclick=e=>twice(e.currentTarget,'',newGame);
+const bgmUI=()=>{const on=BGM.isOn();$('bgmBtn').textContent=on?'BGM 켜짐':'BGM 꺼짐';$('bgmBtn').setAttribute('aria-pressed',on)};
+$('bgmBtn').onclick=()=>{BGM.toggle();bgmUI()};bgmUI();
+$('sVol').value=BGM.getVol();$('sVol').oninput=e=>BGM.vol(+e.target.value);
 /* ---- 문제 세트 서버 저장·불러오기 (목록에서 눌러 불러오기) ---- */
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let qsPw={},qsCur=LS('sinmu-qscur')||'',qsSets=[],qsAsk=null;
