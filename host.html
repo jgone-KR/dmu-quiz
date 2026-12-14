@@ -221,7 +221,7 @@ OX: 문제 | O 또는 X | 점수
 .rr.r1 i{color:#b8860b}.rr.r1,.rr.r2,.rr.r3{background:light-dark(#fffbe0,#2b2a10)}
 .rr-end{color:var(--mute);font-size:14px;margin:10px 0 4px}
 .tie{position:relative;z-index:1;background:rgba(0,0,0,.2);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.tie h3{margin:0;font-size:20px}
-.tie .names span{transition:background .1s,transform .1s}.tie .names .hl{background:#00a8e8;color:#fff;transform:scale(1.1);box-shadow:0 0 0 2px #fff,0 0 14px rgba(0,168,232,.9)}
+.tie .names span{transition:background .25s,transform .25s,box-shadow .25s}.tie .names .hl{background:#fff;color:var(--red);transform:scale(1.06);box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(222,213,33,.55)}
 .tie .names .w{background:var(--gold);color:#1d2730;font-weight:900;box-shadow:0 0 0 2px #fff}.tie .names .w::before{content:"✓ "}.tie .names .x{opacity:.35}
 </style>
 <div class="qrov hide" id="qrov" role="dialog" aria-label="QR 코드 크게 보기"><div id="qrbig"></div><div class="pinbox"><span>휴대폰 카메라로 찍으세요</span><span>또는 주소 <b id="bighost" style="font-size:inherit;color:inherit;letter-spacing:0"></b> 에서 입장 번호</span><b id="bigpin"></b><span style="opacity:.6;font-size:16px">아무 곳이나 누르면 닫혀요</span></div></div>
@@ -451,14 +451,14 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
   if($('lrnext'))$('lrnext').onclick=()=>{if(st.stage==='rolling'&&st.shown<C)stepR()};
   clearInterval(st.spin);if(dr!=null&&dr<(drawn||[]).length)st.spin=setInterval(()=>{if(st.dr==null||!H||H.id!==gid){clearInterval(st.spin);return}
     const cs=[...box.querySelectorAll('#tnames span:not(.w)')],n=Math.min(drawn.length-st.dr,cs.length),pick=new Set();cs.forEach(c=>c.classList.remove('hl'));
-    while(pick.size<n)pick.add(Math.floor(Math.random()*cs.length));pick.forEach(x=>cs[x].classList.add('hl'))},120);
+    while(pick.size<n)pick.add(Math.floor(Math.random()*cs.length));pick.forEach(x=>cs[x].classList.add('hl'))},450);
   if($('ldnext'))$('ldnext').onclick=()=>{const D=drawn,i=st.dr,b=$('ldnext');if(i==null||i>=D.length)return;const el=box.querySelector(`[data-di="${i}"]`);
     if(el){el.classList.remove('back');el.classList.add('flip');try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
     const c=box.querySelector(`#tnames [data-id="${D[i]}"]`);if(c){c.classList.remove('hl');c.classList.add('w')}BGM.hit();st.dr=i+1;const left=D.length-st.dr;
     if(left>0){b.textContent=`다음 당첨자 공개 (남은 ${left}명)`;return}
     clearInterval(st.spin);box.querySelectorAll('#tnames .hl').forEach(c=>c.classList.remove('hl'));b.disabled=true;b.textContent='당첨자 발표 끝!';st.t=setTimeout(()=>{if(!H||H.id!==gid)return;st.dr=null;st.dsent=1;act('drawshow');renderEnd(box);BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},1400)};
   if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';BGM.set('roll');
-    const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));if(++k%2)beep(500+Math.random()*400,.06)},120);
+    const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));beep(500+Math.random()*400,.06)},300);
     drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;st.dr=0;lkey='';renderLive();if(!((H&&H.final&&H.final.drawn)||[]).length){st.dr=null;renderEnd(box)}else{BGM.set('roll');setTimeout(()=>{const b=$('ldnext');if(b)b.focus()},50)}},wait)};
 };
 
