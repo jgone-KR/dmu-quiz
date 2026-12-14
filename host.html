@@ -33,6 +33,9 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
 .tabs button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 .tabs #bgmBtn[aria-pressed=true]{background:var(--gold);color:#1d2730;border-color:var(--gold)}
 .tabs button[aria-selected=true]{background:#fff;color:var(--red2);border-color:#fff}
+.mbtn{display:none;background:transparent;color:#fff;border-color:rgba(255,255,255,.3);opacity:.55;min-height:36px;font-size:14px;padding:0 12px}
+body.run .mbtn{display:inline-block}body.run.menu .mbtn{opacity:1}
+body.run:not(.menu) .tabs,body.run:not(.menu) .demo{display:none!important}
 </style>
 <header class="top">
   <h1 id="ttl">퀴즈쇼</h1>
@@ -44,6 +47,7 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
     <button id="bgmBtn" aria-pressed="false">BGM 꺼짐</button>
     <button id="fs" title="전체 화면">전체 화면</button>
   </nav>
+  <button id="menuBtn" class="mbtn" aria-expanded="false" title="진행 중에는 메뉴가 숨겨져요">메뉴</button>
 </header>
 
 <style>
@@ -201,6 +205,11 @@ OX: 문제 | O 또는 X | 점수
 .wins .back::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 54px "Pretendard",sans-serif;color:rgba(255,255,255,.7)}
 .wins .flip{animation:flipin .6s both}@keyframes flipin{from{transform:rotateY(90deg) scale(.9);opacity:.3}60%{transform:rotateY(-8deg) scale(1.05)}to{transform:none;opacity:1}}
 .endintro{position:relative;z-index:1;margin:auto 0;text-align:center;display:grid;gap:12px}.endintro p{margin:0;font-size:clamp(20px,2.4vw,30px);font-weight:800;color:var(--gold)}
+.mas{display:block;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+.lobby .mas{position:absolute;right:0;top:0;width:clamp(80px,9vw,150px)}.lobby .lside>.evt,.lobby .lside>h2{padding-right:clamp(80px,9vw,150px)}
+.endintro .mas{width:clamp(150px,16vw,240px);margin:0 auto;animation:bob 1.6s ease-in-out infinite alternate}
+.tie{position:relative}.tie .mas{position:absolute;right:16px;top:-64px;width:clamp(70px,6vw,96px)}
+@keyframes bob{to{transform:translateY(-10px)}}
 .endintro h2{font-size:clamp(40px,6vw,84px);text-wrap:balance}.endintro .sub{color:#fff;opacity:.85;font-weight:600}
 .lleft{font-size:.45em;color:var(--gold);margin-left:12px;white-space:nowrap}
 .chip{font-size:17px}
@@ -355,7 +364,7 @@ let armed=null;const twice=(btn,msg,fn)=>{if(armed===btn){armed=null;fn();$('sMs
 $('rAll').onclick=e=>twice(e.currentTarget,'예시 문제로 되돌렸어요.',()=>{S=SAMPLE();save();renderSet()});
 
 /* 화면 전환·단축키 */
-const show=tab=>{document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','sets','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
+const show=tab=>{setTimeout(runUI,0);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['live','edit','sets','set'].forEach(id=>$(id).classList.toggle('hide',id!==tab));
   if(tab==='edit')renderEdit();if(tab==='sets'&&window.qsRefreshG)window.qsRefreshG();if(tab==='set')renderSet();if(tab==='live'){lkey='';renderLive()}if(tab==='set'&&window.__rs)window.__rs();if(window.__bar)window.__bar()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
@@ -413,7 +422,7 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
   const rank=p=>1+F.confirmed.filter(x=>x.s>p.s).length;const sameN=p=>F.confirmed.filter(x=>x.s===p.s).length+(F.tied||[]).filter(x=>x.s===p.s).length;
   const need=F.tied&&F.tied.length&&F.slots>0;
   const st=endSt[H.id]||(endSt[H.id]={stage:H.announced?'done':'intro',shown:0,t:null});
-  const meta=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span>${F.cut!=null&&st.stage==='done'?`<span class="chip">경계선 ${F.cut}점</span>`:''}</div>`;
+  const meta=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span></div>`;
   const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button>`;
   const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
   /* 2) 발표 중·발표 후 */
@@ -425,22 +434,28 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
     st.t=setTimeout(stepR,left<=3?2600:1300)};
   /* 1) 발표 전 */
   if(st.stage==='intro'){BGM.set(null);
-    box.innerHTML=meta+`<div class="endintro"><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명 · 아래 순위부터 한 명씩 공개해요</p></div>
+    box.innerHTML=meta+`<div class="endintro"><img class="mas" src="img/grad.webp" alt=""><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명 · 아래 순위부터 한 명씩 공개해요</p></div>
       <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');st.t=setTimeout(stepR,1400)};return}
   const done=st.stage==='done';
-  const wins=F.confirmed.map((p,k)=>({...p,k,d:false})).concat(done?(F.tied||[]).filter(p=>dset.has(p.id)).map(p=>({...p,k:-1,d:true})):[]);
-  const card=p=>{const hidden=!done&&p.k>=0&&(C-1-p.k)>=st.shown;
-    return `<div class="${p.d?'dw':''}${hidden?' back':''}" data-k="${p.k}"><i>${p.d?'추첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}</b>${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}<span>${p.s}점</span></div>`};
-  box.innerHTML=meta+`<h2 class="q" style="min-height:0">${!done?'최종 순위 발표 중':need&&!drawn?`확정 ${C}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`} <small id="lleft" class="lleft">${!done&&C-st.shown>0?`남은 순위 ${C-st.shown}명`:''}</small></h2>
+  const wins=F.confirmed.map((p,k)=>({...p,k,d:false})).concat(done?(drawn||[]).map(id=>(F.tied||[]).find(p=>p.id===id)).filter(Boolean).map((p,i)=>({...p,k:-1,d:true,di:i})):[]);
+  const dr=st.dr;if(done&&drawn&&dr==null&&!st.dsent){st.dsent=1;act('drawshow')}
+  const card=p=>{const hidden=(!done&&p.k>=0&&(C-1-p.k)>=st.shown)||(p.d&&dr!=null&&p.di>=dr);
+    return `<div class="${p.d?'dw':''}${hidden?' back':''}" data-k="${p.k}"${p.d?` data-di="${p.di}"`:''}><i>${p.d?'추첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}</b>${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}<span>${p.s}점</span></div>`};
+  box.innerHTML=meta+`<h2 class="q" style="min-height:0">${!done?'최종 순위 발표 중':dr!=null?'추첨 결과 발표 중':need&&!drawn?`확정 ${C}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`} <small id="lleft" class="lleft">${!done&&C-st.shown>0?`남은 순위 ${C-st.shown}명`:''}</small></h2>
    <div class="wins">${wins.map(card).join('')}</div>
-   ${done&&need?`<div class="tie"><h3>${F.cut}점 동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn?(dset.has(p.id)?'w':'x'):''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
-   <div class="navb">${!done?`<button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:again}</div>`;
+   ${done&&need?`<div class="tie"><img class="mas" src="img/sport.webp" alt=""><h3>동점자 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn&&dr==null?(dset.has(p.id)?'w':'x'):drawn&&drawn.indexOf(p.id)>-1&&drawn.indexOf(p.id)<dr?'w':''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
+   <div class="navb">${!done?`<button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:dr!=null?'':need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:again}</div>`;
   if($('lagain'))bindAgain();
   if($('lskip'))$('lskip').onclick=finish;
   if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';BGM.set('roll');
     const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));if(++k%2)beep(500+Math.random()*400,.06)},120);
-    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;lkey='';renderLive();BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},wait)};
+    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;st.dr=0;lkey='';renderLive();const D=(H&&H.final&&H.final.drawn)||[];
+      const stepD=()=>{if(st.dr==null||!H||H.id!==gid)return;const i=st.dr,el=box.querySelector(`[data-di="${i}"]`);if(el){el.classList.remove('back');el.classList.add('flip');try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
+        const c=box.querySelector(`#tnames [data-id="${D[i]}"]`);if(c)c.classList.add('w');BGM.hit();st.dr=i+1;const left=D.length-st.dr;if($('lleft'))$('lleft').textContent=left>0?`남은 당첨자 ${left}명`:'';
+        if(left<=0){st.t=setTimeout(()=>{st.dr=null;st.dsent=1;act('drawshow');renderEnd(box);BGM.set(null);BGM.fanfare();setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},1400);return}
+        st.t=setTimeout(stepD,left<=1?2600:1600)};
+      if(D.length)st.t=setTimeout(stepD,1200);else{st.dr=null;renderEnd(box)}},wait)};
 };
 
 let drawing=false;
@@ -450,14 +465,17 @@ const openQR=()=>{$('qrov').classList.remove('hide');$('bighost').textContent=lo
 const closeQR=()=>{$('qrov').classList.add('hide')};
 $('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
 let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
-const renderLive=()=>{
+let menuT=null;
+const runUI=()=>{const on=!!H&&['q','r','end'].includes(H.phase)&&!$('live').classList.contains('hide'),b=document.body;b.classList.toggle('run',on);if(!on)b.classList.remove('menu');const m=b.classList.contains('menu');$('menuBtn').textContent=m?'메뉴 닫기':'메뉴';$('menuBtn').setAttribute('aria-expanded',m)};
+$('menuBtn').onclick=()=>{document.body.classList.toggle('menu');clearTimeout(menuT);if(document.body.classList.contains('menu'))menuT=setTimeout(()=>{document.body.classList.remove('menu');runUI()},10000);runUI()};
+const renderLive=()=>{runUI();
   $('live').classList.toggle('lob',!!H&&(H.phase==='lobby'||H.phase==='end'));
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
   const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':''):'none';
   if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',q:'think',r:'lobby'}[H.phase]||null);
     if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드와 입장 번호가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 빠르게 맞힐수록 점수가 높아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
-    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
+    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
       $('cpy').onclick=async e=>{try{await navigator.clipboard.writeText(joinURL());e.target.textContent='복사됨'}catch(_){e.target.textContent='직접 선택해 복사하세요'}};
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}

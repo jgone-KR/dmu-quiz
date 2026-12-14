@@ -42,6 +42,8 @@ input{background:#fff;color:#1d2730;border:0;border-radius:12px;font-size:20px;p
 .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
 .err{min-height:1.5em;margin:0;color:#ffe08a}
 .small{opacity:.85;margin:0}
+.mas{display:block;margin:0 auto;width:clamp(110px,36vw,170px);height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25));pointer-events:none}
+.mas.bob{animation:bob 1.4s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -59,19 +61,20 @@ let me=null;try{me=JSON.parse(localStorage.getItem(CK))}catch(e){}
 let gTitle='',st=null,vkey='',pollT=null,deadline=0,tick=null,sent={},errN=0;
 
 const head=()=>st?`<div class="ph"><span>${esc(st.name)}</span><span>${st.score}점</span></div>`:'';
-const msg=(h,sub='',big='',extra='')=>{app.innerHTML=head()+`<div class="msg">${big?`<div class="big">${big}</div>`:''}<h2>${h}</h2>${sub?`<p class="note2">${sub}</p>`:''}${extra}</div>`};
+const mimg=(n,b)=>`<img class="mas${b?' bob':''}" src="img/${n}.webp" alt="">`;
+const msg=(h,sub='',big='',extra='',m='')=>{app.innerHTML=head()+`<div class="msg">${m?mimg(m,1):''}${big?`<div class="big">${big}</div>`:''}<h2>${h}</h2>${sub?`<p class="note2">${sub}</p>`:''}${extra}</div>`};
 const codeBox=()=>st.code?`<div class="code"><small>당첨 확인 번호</small><b>${esc(st.code)}</b><em>상품 받을 때 이 화면을 보여 주세요</em></div>`:'';
 const stat=()=>`<div class="stat"><div><small>내 순위</small><b>${st.same>1?'<span class="gd">공동</span>':''}${st.rank}위</b><em>${st.total}명 중${st.same>1?`<br>${st.same}명 동점`:''}</em></div><div><small>내 점수</small><b>${st.score}</b><em>점</em></div></div>`;
 
 /* 1. 입장 번호 */
-if(!gid){app.innerHTML=`<div class="msg"><h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>
+if(!gid){app.innerHTML=`<div class="msg">${mimg('hello')}<h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>
   <form id="f" style="display:grid;gap:10px"><input id="pin" inputmode="numeric" maxlength="6" placeholder="입장 번호 6자리" aria-label="입장 번호" autocomplete="off"><button class="go">들어가기</button></form></div>`;
   $('f').onsubmit=e=>{e.preventDefault();const v=$('pin').value.replace(/\D/g,'');if(v.length===6)location.search='?g='+v;else $('pin').focus()}}
 else if(!me){nameForm();rpc('game_info',{p_gid:gid}).then(i=>{if(!i){const e=$('er');if(e)e.textContent='입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.';return}
   gTitle=i.title||'';if(gTitle){document.title=gTitle+' · 참가';const h=$('gt');if(h)h.textContent=gTitle}}).catch(()=>{})}else poll();
 
 /* 2. 이름 입력 */
-function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg"><h2 id="gt">${esc(gTitle||'퀴즈 입장')}</h2><p class="small">화면에 보일 이름을 적고 입장하세요.</p>
+function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg">${mimg('hoodie')}<h2 id="gt">${esc(gTitle||'퀴즈 입장')}</h2><p class="small">화면에 보일 이름을 적고 입장하세요.</p>
   <form id="f" style="display:grid;gap:10px"><input id="nm" maxlength="16" placeholder="예: 김민지 (기획팀)" autocomplete="off" aria-label="이름"><button class="go" id="gb">입장하기</button><p class="err" id="er">${esc(err)}</p></form></div>`;
   $('f').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();$('gb').disabled=true;
     try{const r=await rpc('join_game',{p_gid:gid,p_name:n});me={pid:r.pid,token:r.token};try{localStorage.setItem(CK,JSON.stringify(me))}catch(_){}poll()}
@@ -100,11 +103,11 @@ function render(force){
   const key=[st.phase,st.qi,my,pending,st.score,st.fs].join('|');
   if(st.phase==='q'){deadline=Date.now()+st.left_ms}
   if(key===vkey&&!force)return;vkey=key;clearInterval(tick);
-  if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','✓');
+  if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','','','hello');
   if(st.phase==='end'){const n=st.fn||10;
-    if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근');
-    if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat());
-    if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`);
+    if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근','','guitar');
+    if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat(),'grad');
+    if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`,'sport');
     if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
     return msg('최종 결과','수고하셨어요!','',stat())}
   const q=st.q;
