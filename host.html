@@ -148,6 +148,7 @@ OX: 문제 | O 또는 X | 점수
   <div class="card">
     <label class="lbl" for="sTitle">행사 제목 (진행 화면과 참가자 휴대폰에 표시돼요)</label><input id="sTitle">
     <label class="lbl" for="sVol">배경 음악 음량 (위쪽 BGM 버튼으로 켜고 끄기)</label><input id="sVol" type="range" min="0" max="1" step="0.05">
+    <p class="qh">대기·정답 공개 음악: “The Awards” – Polytunes (Pixabay 콘텐츠 라이선스). 문제 푸는 동안에는 음악이 나오지 않아요.</p>
     <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
     <label class="lbl" for="sWin">최종 선발 인원 (동점이면 경계선에서 추첨)</label><input id="sWin" type="number" min="1" max="500" step="1">
   </div>
@@ -307,10 +308,18 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
     /* 순위 발표 중: 드럼롤 */
     roll:{bpm:150,len:4,play(i,t){noise(t,.06,.08+.02*(i%2),1500)}}};
   const tick=()=>{if(!track||!ctx)return;const tr=T[track],s=60/tr.bpm/4;while(next<ctx.currentTime+.15){tr.play(step%tr.len,next,s);next+=s;step++}};
-  const run=()=>{clearInterval(timer);timer=null;if(!on||!track||!init())return;if(ctx.state==='suspended')ctx.resume();step=0;next=ctx.currentTime+.05;timer=setInterval(tick,30)};
+  /* 대기·정답 공개 화면: 음악 파일 (The Awards - Polytunes, Pixabay). 파일을 못 읽으면 위의 합성 음악으로 대신 */
+  const FILE={lobby:'bgm/awards.mp3'};let aud=null,fadeT=null,fileBad=false;
+  const fileVol=()=>Math.min(1,vol*.8);
+  const fadeTo=(target,done)=>{clearInterval(fadeT);fadeT=setInterval(()=>{const v=aud.volume,d=target-v;if(Math.abs(d)<=.04){aud.volume=target;clearInterval(fadeT);if(done)done();return}aud.volume=Math.min(1,Math.max(0,v+Math.sign(d)*.04))},40)};
+  const stopFile=()=>{if(aud&&!aud.paused)fadeTo(0,()=>aud.pause())};
+  const run=()=>{clearInterval(timer);timer=null;
+    if(on&&track&&FILE[track]&&!fileBad){if(!aud){aud=new Audio(FILE[track]);aud.loop=true;aud.preload='auto';aud.volume=0;aud.onerror=()=>{fileBad=true;run()}}
+      const p=aud.play();if(p&&p.catch)p.catch(()=>{});fadeTo(fileVol());return}
+    stopFile();if(!on||!track||!init())return;if(ctx.state==='suspended')ctx.resume();step=0;next=ctx.currentTime+.05;timer=setInterval(tick,30)};
   return{set(n){if(n===track)return;track=n;run()},
     toggle(){on=!on;persist();run();return on},isOn:()=>on,
-    vol(v){vol=v;persist();if(master)master.gain.value=vol*.4},getVol:()=>vol,
+    vol(v){vol=v;persist();if(master)master.gain.value=vol*.4;if(aud&&!aud.paused){clearInterval(fadeT);aud.volume=fileVol()}},getVol:()=>vol,
     hit(){if(!on||!init())return;const t=ctx.currentTime+.02;kick(t,.7);noise(t,.45,.16,2500)},
     fanfare(){if(!on||!init())return;const t=ctx.currentTime+.05;[60,64,67,72,67,72,76].forEach((m,k)=>tone(t+k*.13,m,.4,'square',.1));
       [72,76,79].forEach(m=>tone(t+.95,m,1.5,'triangle',.25));noise(t+.95,1.2,.18,3000);kick(t+.95,.8)}}})();
