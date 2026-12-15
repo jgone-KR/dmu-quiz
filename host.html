@@ -147,6 +147,8 @@ OX: 문제 | O 또는 X | 점수
   <h2>설정</h2>
   <div class="card">
     <label class="lbl" for="sTitle">행사 제목 (진행 화면과 참가자 휴대폰에 표시돼요)</label><input id="sTitle">
+    <label class="lbl" for="sC1">첫 화면 큰 제목 (게임을 열기 전 사회 볼 때 띄우는 화면)</label><input id="sC1" maxlength="60">
+    <label class="lbl" for="sC2">첫 화면 부제목</label><input id="sC2" maxlength="80">
     <label class="lbl" for="sVol">배경 음악 음량 (위쪽 BGM 버튼으로 켜고 끄기)</label><input id="sVol" type="range" min="0" max="1" step="0.05">
     <p class="qh">대기·정답 공개 음악: “The Awards” – Polytunes (Pixabay 콘텐츠 라이선스). 문제 푸는 동안에는 음악이 나오지 않아요.</p>
     <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
@@ -209,6 +211,13 @@ OX: 문제 | O 또는 X | 점수
 .cdwrap{display:grid;place-items:center;align-content:center;min-height:52vh;text-align:center;gap:6px}.cdwrap p{font-size:clamp(26px,3vw,44px);font-weight:800;color:var(--gold);margin:0}
 .cdwrap b{font-size:clamp(170px,24vw,340px);line-height:1;font-weight:900;display:block}.pop{animation:pop .9s ease-out}
 @keyframes pop{from{transform:scale(1.7);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:1}}
+.cover{min-height:max(360px,calc(100vh - 250px));display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:2vw;text-align:center;position:relative;z-index:1}
+.cvt h1{margin:0;font-size:clamp(44px,6.4vw,124px);font-weight:900;line-height:1.05;letter-spacing:-1px;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.cvt i{display:block;width:min(40%,240px);height:6px;border-radius:3px;background:var(--gold);margin:clamp(16px,3vh,36px) auto}
+.cvt p{margin:0;font-size:clamp(22px,2.7vw,48px);font-weight:800;color:var(--gold);line-height:1.35}
+.cvm{width:clamp(110px,14vw,270px);height:auto;justify-self:end;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3));animation:bob 1.8s ease-in-out infinite alternate}.cvm.r{justify-self:start;animation-delay:-.9s}
+.cvb{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;position:relative;z-index:1;opacity:.85}.cvb span{color:rgba(255,255,255,.75)}.cvt h1 small{display:block;font-size:.5em;letter-spacing:.12em;opacity:.92;margin-bottom:.12em}#cvmsg{color:var(--gold)!important}
+@media (max-width:900px){.cover{grid-template-columns:1fr}.cvm{display:none}}
 .mas{display:block;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
 .lobby .mas{position:absolute;right:0;top:-10px;width:clamp(140px,15vw,260px)}.lobby .lside>.evt,.lobby .lside>h2,.lobby .lside>p:not(.hint){padding-right:clamp(140px,15vw,260px)}
 .endintro .mas{width:clamp(150px,16vw,240px);margin:0 auto;animation:bob 1.6s ease-in-out infinite alternate}
@@ -317,7 +326,7 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
     if(on&&track&&FILE[track]&&!fileBad){if(!aud){aud=new Audio(FILE[track]);aud.loop=true;aud.preload='auto';aud.volume=0;aud.onerror=()=>{fileBad=true;run()}}
       const p=aud.play();if(p&&p.catch)p.catch(()=>{});fadeTo(fileVol());return}
     stopFile();if(!on||!track||!init())return;if(ctx.state==='suspended')ctx.resume();step=0;next=ctx.currentTime+.05;timer=setInterval(tick,30)};
-  return{set(n){if(n===track)return;track=n;run()},
+  return{set(n){if(n===track&&!(n&&FILE[n]&&on&&(!aud||aud.paused)))return;track=n;run()},
     toggle(){on=!on;persist();run();return on},isOn:()=>on,
     vol(v){vol=v;persist();if(master)master.gain.value=vol*.4;if(aud&&!aud.paused){clearInterval(fadeT);aud.volume=fileVol()}},getVol:()=>vol,
     hit(){if(!on||!init())return;const t=ctx.currentTime+.02;kick(t,.7);noise(t,.45,.16,2500)},
@@ -367,9 +376,14 @@ $('bCopy').onclick=async()=>{const t=S.qs.map(q=>q.t==='mc'?`객관식: ${q.q} |
   try{await navigator.clipboard.writeText(t);$('bMsg').textContent='복사했어요. 메모장 등에 붙여넣어 보관하세요.'}catch(e){$('bulk').value=t;$('bMsg').textContent='복사가 막혀 있어 위 칸에 넣어 두었어요. 직접 선택해 복사하세요.'}};
 
 /* 설정 */
-const renderSet=()=>{$('sTitle').value=S.title;$('sTime').value=S.time;$('sWin').value=S.win||10;$('ttl').textContent=S.title;
+const CV1='DMU 2027 NEW YEAR QUIZ',CV2='동양미래대학교의 어제와 오늘, 그리고 내일';
+const cvH=t=>{const m=t.match(/^(.*?\b\d{4})\s+(.+)$/);return m?`<small>${esc(m[1])}</small>${esc(m[2])}`:esc(t)};
+const cv1=()=>S.c1==null?CV1:S.c1,cv2=()=>S.c2==null?CV2:S.c2;
+const renderSet=()=>{$('sC1').value=cv1();$('sC2').value=cv2();$('sTitle').value=S.title;$('sTime').value=S.time;$('sWin').value=S.win||10;$('ttl').textContent=S.title;
 };
 $('sTitle').oninput=e=>{S.title=e.target.value.slice(0,40)||'퀴즈쇼';$('ttl').textContent=S.title;document.title=S.title+' · 진행자';save()};
+$('sC1').oninput=e=>{S.c1=e.target.value.slice(0,60);save();if(!H){lkey='';renderLive()}};
+$('sC2').oninput=e=>{S.c2=e.target.value.slice(0,80);save();if(!H){lkey='';renderLive()}};
 $('sWin').onchange=e=>{S.win=Math.max(1,Math.min(500,Math.round(+e.target.value)||10));e.target.value=S.win;save()};
 $('sTime').onchange=e=>{S.time=Math.max(5,Math.min(300,+e.target.value||20));e.target.value=S.time;save()};
 let armed=null;const twice=(btn,msg,fn)=>{if(armed===btn){armed=null;fn();$('sMsg').textContent=msg;btn.textContent=btn.dataset.l;return}armed=btn;btn.dataset.l=btn.dataset.l||btn.textContent;btn.textContent='한 번 더 누르면 실행';setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=btn.dataset.l}},3000)};
@@ -388,7 +402,7 @@ let HG=null;try{HG=JSON.parse(localStorage.getItem(HK))}catch(e){}
 let H=null,lkey='',ltick=null,deadline=0,busy=false,doneQ='',pollT=null,errN=0;
 const shown=new Set();
 const joinURL=()=>`${location.origin}${location.pathname.replace(/host(\.html)?$/,'')}?g=${HG?HG.id:''}`;
-let msgAt=0;const liveMsg=(t,keep)=>{if(keep&&Date.now()-msgAt<4000)return;if(!keep)msgAt=Date.now();$('lsub').textContent=t};
+let msgAt=0;const liveMsg=(t,keep)=>{if(keep&&Date.now()-msgAt<4000)return;if(!keep)msgAt=Date.now();$('lsub').textContent=t;if($('cvmsg'))$('cvmsg').textContent=t};
 const norm=s=>String(s??'').replace(/\s/g,'').toLowerCase();
 const buildKey=()=>S.qs.map(q=>q.t==='mc'?{q:q.q,t:'mc',c:q.c,a:q.a,p:q.p}:q.t==='ox'?{q:q.q,t:'ox',a:q.a,p:q.p}:{q:q.q,t:'short',a:String(q.a),p:q.p,acc:String(q.a).split(/[()\/,]/).map(norm).filter(Boolean)});
 const ansTxt=q=>q.t==='mc'?`${+q.a+1}번 ${q.c[q.a]}`:String(q.a);
@@ -483,16 +497,17 @@ const closeQR=()=>{$('qrov').classList.add('hide')};
 $('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
 let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
 let menuT=null;
-const runUI=()=>{const on=!!H&&['q','r','end'].includes(H.phase)&&!$('live').classList.contains('hide'),b=document.body;b.classList.toggle('run',on);if(!on)b.classList.remove('menu');const m=b.classList.contains('menu');$('menuBtn').textContent=m?'메뉴 닫기':'메뉴';$('menuBtn').setAttribute('aria-expanded',m)};
+const runUI=()=>{const on=(!H||['q','r','end'].includes(H.phase))&&!$('live').classList.contains('hide'),b=document.body;b.classList.toggle('run',on);if(!on)b.classList.remove('menu');const m=b.classList.contains('menu');$('menuBtn').textContent=m?'메뉴 닫기':'메뉴';$('menuBtn').setAttribute('aria-expanded',m)};
 $('menuBtn').onclick=()=>{document.body.classList.toggle('menu');clearTimeout(menuT);if(document.body.classList.contains('menu'))menuT=setTimeout(()=>{document.body.classList.remove('menu');runUI()},10000);runUI()};
 const renderLive=()=>{runUI();
-  $('live').classList.toggle('lob',!!H&&(H.phase==='lobby'||H.phase==='end'));
+  $('live').classList.toggle('lob',!H||H.phase==='lobby'||H.phase==='end');
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
   const cdOn=!!H&&H.phase==='q'&&H.cd>0;
   const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':'')+(cdOn?'c':''):'none';
-  if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',r:'lobby'}[H.phase]||null);  // 문제 풀이 중에는 배경음악 없음
-    if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 제한 시간 안에 맞히면 점수를 받아요. 빨리 맞혀도 점수는 같아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
+  if(key!==lkey){lkey=key;if(!H)BGM.set('lobby');else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',r:'lobby'}[H.phase]||null);  // 문제 풀이 중에는 배경음악 없음
+    if(!H){stopL();box.innerHTML=`<div class="cover"><img class="cvm" src="img/hello.webp" alt=""><div class="cvt"><h1>${cvH(cv1())}</h1><i></i><p>${esc(cv2())}</p></div><img class="cvm r" src="img/sport.webp" alt=""></div>
+      <div class="cvb"><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기 · QR 만들기</button><span>준비된 문제 ${S.qs.length}개</span><span id="cvmsg"></span></div>`;$('lgo').onclick=newGame}
     else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
 
@@ -537,7 +552,7 @@ const qsRefresh=async()=>{try{qsSets=await rpc('list_qsets',{})||[];qsRender()}c
 const qsDoLoad=async(name,pw)=>{qsMsg('불러오는 중…');
   try{const r=await rpc('load_qset',{p_name:name,p_pass:pw}),d=r.data||{};if(!Array.isArray(d.qs)||!d.qs.length)return qsMsg('세트에 문제가 없어요.');
     qsCur=name;LS('sinmu-qscur',name);
-    S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;S.cur=0;save();setSrv(false);renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
+    S.qs=d.qs;if(d.title)S.title=d.title;if(d.time)S.time=d.time;if(d.win)S.win=d.win;if(d.c1!=null)S.c1=d.c1;if(d.c2!=null)S.c2=d.c2;S.cur=0;save();setSrv(false);renderEdit();$('ttl').textContent=S.title;document.title=S.title+' · 진행자';
     qsAsk=null;qsRender();window.__bar();qsMsg(`‘${name}’의 ${d.qs.length}문제와 설정을 불러왔어요.`+(gameOpen()?' 진행 중인 게임에 넣으려면 아래 막대의 ‘게임에 반영’을 누르세요.':''));return true}
   catch(err){if(/wrong pass/.test(err.message)){delete qsPw[name];LS('sinmu-qspw',qsPw);qsMsg('비밀번호가 맞지 않아요.');return false}qsMsg('불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return false}};
 const qsDoDel=async(name,pw)=>{try{await rpc('delete_qset',{p_name:name,p_pass:pw});if(qsCur===name){qsCur='';LS('sinmu-qscur','');setSrv(true)}delete qsPw[name];LS('sinmu-qspw',qsPw);qsAsk=null;window.__bar();qsMsg(`‘${name}’ 세트를 지웠어요. 지금 편집 중인 문제는 그대로예요.`);qsRefresh()}
@@ -558,7 +573,7 @@ $('qsSave').onclick=async()=>{const n=$('qsName').value.trim(),p=$('qsPass').val
     clearTimeout(qsArmT);qsArmT=setTimeout(qsDisarm,10000);return}
   qsDisarm();
   qsMsg('저장하는 중…');
-  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);setSrv(false);window.__bar();$('qsName').value='';$('qsPass').value='';
+  try{const r=await rpc('save_qset',{p_name:n,p_pass:p,p_data:{title:S.title,time:S.time,win:S.win||10,c1:cv1(),c2:cv2(),qs:S.qs}});qsCur=n;LS('sinmu-qscur',n);setSrv(false);window.__bar();$('qsName').value='';$('qsPass').value='';
     qsMsg(`‘${r.name}’에 ${S.qs.length}문제를 저장했어요. (${fmtD(r.updated_at)})`);qsRefresh()}
   catch(e){qsMsg(/wrong pass/.test(e.message)?'같은 이름의 세트가 이미 있는데 비밀번호가 달라요. 다른 이름을 쓰거나 비밀번호를 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}};
 const qsHint=()=>{$('qsTitleHint').innerHTML=`<span class="qh-l">함께 저장되는 설정</span> 행사 제목 <b>${esc(S.title)}</b> · 제한 시간 <b>${S.time}초</b> · 선발 <b>${S.win||10}명</b> <span class="qh-s">설정 탭에서 바꿀 수 있어요</span>`};qsHint();
