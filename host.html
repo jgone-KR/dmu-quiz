@@ -205,6 +205,9 @@ OX: 문제 | O 또는 X | 점수
 .wins .back::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 54px "Pretendard",sans-serif;color:rgba(255,255,255,.7)}
 .wins .flip{animation:flipin .6s both}@keyframes flipin{from{transform:rotateY(90deg) scale(.9);opacity:.3}60%{transform:rotateY(-8deg) scale(1.05)}to{transform:none;opacity:1}}
 .endintro{position:relative;z-index:1;margin:auto 0;text-align:center;display:grid;gap:12px}.endintro p{margin:0;font-size:clamp(20px,2.4vw,30px);font-weight:800;color:var(--gold)}
+.cdwrap{display:grid;place-items:center;align-content:center;min-height:52vh;text-align:center;gap:6px}.cdwrap p{font-size:clamp(26px,3vw,44px);font-weight:800;color:var(--gold);margin:0}
+.cdwrap b{font-size:clamp(170px,24vw,340px);line-height:1;font-weight:900;display:block}.pop{animation:pop .9s ease-out}
+@keyframes pop{from{transform:scale(1.7);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:1}}
 .mas{display:block;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
 .lobby .mas{position:absolute;right:0;top:0;width:clamp(80px,9vw,150px)}.lobby .lside>.evt,.lobby .lside>h2{padding-right:clamp(80px,9vw,150px)}
 .endintro .mas{width:clamp(150px,16vw,240px);margin:0 auto;animation:bob 1.6s ease-in-out infinite alternate}
@@ -381,7 +384,8 @@ const norm=s=>String(s??'').replace(/\s/g,'').toLowerCase();
 const buildKey=()=>S.qs.map(q=>q.t==='mc'?{q:q.q,t:'mc',c:q.c,a:q.a,p:q.p}:q.t==='ox'?{q:q.q,t:'ox',a:q.a,p:q.p}:{q:q.q,t:'short',a:String(q.a),p:q.p,acc:String(q.a).split(/[()\/,]/).map(norm).filter(Boolean)});
 const ansTxt=q=>q.t==='mc'?`${+q.a+1}번 ${q.c[q.a]}`:String(q.a);
 
-const poll=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
+let pBusy=false;const poll=async()=>{if(pBusy)return;pBusy=true;try{await poll0()}finally{pBusy=false}};
+const poll0=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
   try{H=await rpc('host_poll',{p_gid:HG.id,p_tok:HG.token});errN=0;liveMsg('제한 시간 안에 맞히면 문제 점수를 모두 받아요. 같은 점수는 같은 순위예요.',1)}
   catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
   renderLive();pollT=setTimeout(poll,800)};
@@ -476,14 +480,19 @@ const renderLive=()=>{runUI();
   $('live').classList.toggle('lob',!!H&&(H.phase==='lobby'||H.phase==='end'));
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
-  const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':''):'none';
-  if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',q:'think',r:'lobby'}[H.phase]||null);
+  const cdOn=!!H&&H.phase==='q'&&H.cd>0;
+  const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':'')+(cdOn?'c':''):'none';
+  if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',q:'think',r:'lobby'}[H.phase]||null);
     if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드와 입장 번호가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 빠르게 맞힐수록 점수가 높아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
     else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
       $('cpy').onclick=async e=>{try{await navigator.clipboard.writeText(joinURL());e.target.textContent='복사됨'}catch(_){e.target.textContent='직접 선택해 복사하세요'}};
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
     else if(H.phase==='end'){stopL();renderEnd(box)}
+    else if(cdOn){stopL();const end=Date.now()+H.cd;let last=0;
+      box.innerHTML=`<div class="meta"><span class="chip">문제 ${H.qi+1} / ${H.n}</span></div><div class="cdwrap"><p>${H.qi?'다음 문제':'첫 번째 문제'}</p><b id="lcd"></b></div>`;
+      const f=()=>{const s=Math.ceil((end-Date.now())/1000),el=$('lcd');if(s<=0){stopL();lkey='';poll();return}
+        if(el&&s!==last){last=s;el.textContent=s;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');beep(s===1?880:660,.14)}};f();ltick=setInterval(f,100)}
     else{const rv=H.phase==='r'?H.reveal:null,last=H.qi>=H.n-1,q=H.q;
       box.innerHTML=`<div class="meta"><span class="chip">문제 ${H.qi+1} / ${H.n}</span><span class="chip g">${q.p}점</span><span class="chip" id="lans"></span>
         ${rv?'':`<div class="timer"><div class="ring" id="lring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="9"/><circle id="larc" cx="50" cy="50" r="44" fill="none" stroke="#ded521" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5"/></svg><b id="lsec">${H.time}</b></div></div>`}</div>

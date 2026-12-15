@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .pw h2{font-size:clamp(24px,7vw,34px);text-wrap:balance}
 .msg{margin:auto 0;text-align:center;display:grid;gap:12px}
 .big{font-size:clamp(56px,17vw,100px);color:var(--gold)}
+.big.cd{font-size:clamp(110px,42vw,200px);line-height:1}.pop{animation:pop .9s ease-out}@keyframes pop{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:1}}
 input{background:#fff;color:#1d2730;border:0;border-radius:12px;font-size:20px;padding:14px;width:100%}
 .go{background:var(--gold);color:#1d2730;font-size:20px;font-weight:700;min-height:56px;width:100%}
 .go:disabled{opacity:.6}
@@ -81,17 +82,20 @@ function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg">${
     catch(e){$('gb').disabled=false;$('er').textContent=/no game/.test(e.message)?'입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.':/dup name/.test(e.message)?'같은 이름이 이미 있어요. 이름 뒤에 소속을 붙여 주세요. 예: 김민지(기획팀)':/full/.test(e.message)?'참가 인원이 가득 찼어요.':'입장하지 못했어요. 잠시 후 다시 눌러 주세요.'}}}
 
 /* 3. 상태 확인 (2초 남짓마다) */
-async function poll(){clearTimeout(pollT);
+let pBusy=false;async function poll(){if(pBusy)return;pBusy=true;try{await poll0()}finally{pBusy=false}}
+async function poll0(){clearTimeout(pollT);
   try{st=await rpc('player_poll',{p_gid:gid,p_pid:me.pid,p_tok:me.token});errN=0;if(st.title&&document.title!==st.title+' · 참가')document.title=st.title+' · 참가';render()}
   catch(e){if(/not player/.test(e.message)){me=null;try{localStorage.removeItem(CK)}catch(_){}return nameForm('게임이 새로 열렸어요. 다시 입장해 주세요.')}errN++;if(errN>=3&&!st)msg('연결이 불안정해요','자동으로 다시 연결하는 중이에요.')}
   pollT=setTimeout(poll,nextWait())}
 /* 확인 간격: 정답 공개가 다가오면 촘촘하게, 대기 중엔 느슨하게 (서버 부담 ↔ 반응 속도) */
 function nextWait(){const j=Math.random()*300;if(!st)return 2000+j;
+  if(st.phase==='q'&&st.cd>0)return st.cd+150+j*.7;
   if(st.phase==='q'){const toDl=deadline-Date.now();
     if(toDl>1500)return Math.min(1200,toDl-300)+j;      // 문제 푸는 중: 1.2초 간격, 마감 직전엔 마감에 맞춰
     if(toDl>-4000)return 650+j;                          // 마감 앞뒤 몇 초: 0.65초 간격으로 정답 공개를 바로 받음
     return 1500+j}                                       // 진행자가 공개를 늦추는 중
   if(st.phase==='r')return 900+j;
+  if(st.phase==='lobby')return 1500+j;                    // 시작 대기: 카운트다운을 놓치지 않게
   if(st.phase==='end'&&st.fs==='wait')return 1200+j;                        // 정답 화면: 다음 문제를 빨리 받음
   return 2200+j}
 
@@ -100,7 +104,8 @@ const myAns=()=>mine[st.qi]!==undefined?mine[st.qi]:(st.my??null);
 const ansLabel=(q,v)=>q.t==='mc'?`${+v+1}번 ${q.c[+v]??''}`:String(v);
 function render(force){
   const my=myAns(),answered=my!==null;
-  const key=[st.phase,st.qi,my,pending,st.score,st.fs].join('|');
+  const cdOn=st.phase==='q'&&st.cd>0;
+  const key=[st.phase,st.qi,my,pending,st.score,st.fs,cdOn].join('|');
   if(st.phase==='q'){deadline=Date.now()+st.left_ms}
   if(key===vkey&&!force)return;vkey=key;clearInterval(tick);
   if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','','','hello');
@@ -110,6 +115,10 @@ function render(force){
     if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`,'sport');
     if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
     return msg('최종 결과','수고하셨어요!','',stat())}
+  if(cdOn){const end=Date.now()+st.cd;let last=0;msg(st.qi?'다음 문제가 곧 나와요':'첫 번째 문제가 곧 나와요',`문제 ${st.qi+1} / ${st.n}`,' ');
+    const b=app.querySelector('.msg .big');if(b)b.classList.add('cd');
+    const f=()=>{const s=Math.ceil((end-Date.now())/1000);if(s<=0){clearInterval(tick);clearTimeout(pollT);poll();return}
+      if(b&&s!==last){last=s;b.textContent=s;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}};f();tick=setInterval(f,100);return}
   const q=st.q;
   if(st.phase==='r'){const rv=st.reveal||{},a=ansLabel(q,rv.a);
     return msg(st.gain?'정답!':(answered?'아쉬워요':'시간 초과'),'',st.gain?'+'+st.gain:'✕',`<p class="ansl">정답: ${esc(a)}</p>`+(answered&&!st.gain?`<p class="note2">내 답: ${esc(ansLabel(q,my))}</p>`:'')+stat())}
