@@ -228,7 +228,7 @@ OX: 문제 | O 또는 X | 점수
 .tie .names span{transition:background .25s,transform .25s,box-shadow .25s}.tie .names .hl{background:#fff;color:var(--red);transform:scale(1.06);box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(222,213,33,.55)}
 .tie .names .w{background:var(--gold);color:#1d2730;font-weight:900;box-shadow:0 0 0 2px #fff}.tie .names .w::before{content:"✓ "}.tie .names .x{opacity:.35}
 </style>
-<div class="qrov hide" id="qrov" role="dialog" aria-label="QR 코드 크게 보기"><div id="qrbig"></div><div class="pinbox"><span>휴대폰 카메라로 찍으세요</span><span>또는 주소 <b id="bighost" style="font-size:inherit;color:inherit;letter-spacing:0"></b> 에서 입장 번호</span><b id="bigpin"></b><span style="opacity:.6;font-size:16px">아무 곳이나 누르면 닫혀요</span></div></div>
+<div class="qrov hide" id="qrov" role="dialog" aria-label="QR 코드 크게 보기"><div id="qrbig"></div><div class="pinbox"><b style="font-size:clamp(34px,4vw,64px);letter-spacing:0">휴대폰 카메라로<br>찍으세요</b><span style="opacity:.6;font-size:16px">아무 곳이나 누르면 닫혀요</span></div></div>
 <main id="live" class="play">
   <section class="stage" id="lstage"><p class="note">연결하는 중…</p></section>
   <aside class="board">
@@ -478,7 +478,7 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
 let drawing=false;
 const drawQR=el=>{if(!el)return;const keep=el.dataset.keep||el.innerHTML;el.dataset.keep=keep;const sz=Math.max(200,Math.floor(el.clientWidth||400)*(window.devicePixelRatio||1));
   try{el.innerHTML='';new QRCode(el,{text:joinURL(),width:sz,height:sz,correctLevel:QRCode.CorrectLevel.L})}catch(e){el.innerHTML=keep}};
-const openQR=()=>{$('qrov').classList.remove('hide');$('bighost').textContent=location.host;$('bigpin').textContent=H?H.id:'';drawQR($('qrbig'));try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+const openQR=()=>{$('qrov').classList.remove('hide');drawQR($('qrbig'));try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 const closeQR=()=>{$('qrov').classList.add('hide')};
 $('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
 let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
@@ -492,10 +492,10 @@ const renderLive=()=>{runUI();
   const cdOn=!!H&&H.phase==='q'&&H.cd>0;
   const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':'')+(cdOn?'c':''):'none';
   if(key!==lkey){lkey=key;if(!H)BGM.set(null);else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',r:'lobby'}[H.phase]||null);  // 문제 풀이 중에는 배경음악 없음
-    if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드와 입장 번호가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 빠르게 맞힐수록 점수가 높아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
-    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기">QR 코드를 만들지 못했어요.<br>아래 주소나 입장 번호로 들어오세요.</button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><div><span style="font-size:20px">입장 번호</span><div class="pin">${esc(H.id)}</div></div><div class="url"><code>${esc(joinURL())}</code><button id="cpy" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">주소 복사</button></div><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
+    if(!H){stopL();box.innerHTML=`<div class="note"><h2 style="font-size:32px">휴대폰으로 참여하는 퀴즈</h2><ol><li>‘새 게임 열기’를 누르면 QR 코드가 나와요.</li><li>참가자가 휴대폰으로 QR을 찍고 이름을 넣으면 입장해요. 계정이나 앱은 필요 없어요.</li><li>문제마다 각자 휴대폰으로 답하고, 제한 시간 안에 맞히면 점수를 받아요. 빨리 맞혀도 점수는 같아요.</li></ol><p>지금 문제 편집에 있는 ${S.qs.length}문제로 게임이 만들어져요. 게임을 연 뒤에 문제를 고쳤다면 아래에 뜨는 ‘게임에 반영’을 눌러야 적용돼요. 이미 낸 문제는 바뀌지 않아요.</p><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기</button></div>`;$('lgo').onclick=newGame}
+    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><p style="margin:0"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div><p class="hint">QR을 누르면 화면 가득 크게 보여요. 뒷줄은 그 화면으로 찍게 해 주세요.</p></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
-      $('cpy').onclick=async e=>{try{await navigator.clipboard.writeText(joinURL());e.target.textContent='복사됨'}catch(_){e.target.textContent='직접 선택해 복사하세요'}};
+
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
     else if(H.phase==='end'){stopL();renderEnd(box)}
     else if(cdOn){stopL();const end=Date.now()+H.cd;let last=0;
