@@ -300,7 +300,7 @@ const beep=(f,d)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g
 const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,step=0,next=0,nbuf=null;
   try{const o=JSON.parse(localStorage.getItem('sinmu-bgm')||'null');if(o){on=!!o.on;vol=o.vol??0.5}}catch(e){}
   const persist=()=>{try{localStorage.setItem('sinmu-bgm',JSON.stringify({on,vol}))}catch(e){}};
-  const init=()=>{if(ctx)return true;try{ctx=ac=ac||new AudioContext();master=ctx.createGain();master.gain.value=vol*.4;master.connect(ctx.destination);return true}catch(e){return false}};
+  const init=()=>{if(ctx)return true;try{ctx=ac=ac||new AudioContext();master=ctx.createGain();master.gain.value=vol*1.2;const cp=ctx.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=6;master.connect(cp);cp.connect(ctx.destination);return true}catch(e){return false}};
   const hz=m=>440*Math.pow(2,(m-69)/12);
   const tone=(t,m,d,type,g)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=type;o.frequency.value=hz(m);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(master);o.start(t);o.stop(t+d+.05)};
   const noise=(t,d,g,hp)=>{if(!nbuf){nbuf=ctx.createBuffer(1,ctx.sampleRate*.5,ctx.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
@@ -316,7 +316,7 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
     think:{bpm:126,len:32,play(i,t,s){const r=[45,45,41,43][Math.floor(i/8)%4];
       if(i%2===0)tone(t,r-12,s*1.2,'sawtooth',.06);if(i%4===0)noise(t,.03,.1,8000);if(i%8===4)tone(t,r+19,s*2,'square',.03);if(i%16===0)kick(t,.45)}},
     /* 순위 발표 중: 드럼롤 */
-    roll:{bpm:150,len:4,play(i,t){noise(t,.06,.08+.02*(i%2),1500)}}};
+    roll:{bpm:150,len:16,play(i,t){noise(t,.09,.42+.12*(i%2),1100);if(i%4===0)tone(t,33,.35,'sine',.35)}}};
   const tick=()=>{if(!track||!ctx)return;const tr=T[track],s=60/tr.bpm/4;while(next<ctx.currentTime+.15){tr.play(step%tr.len,next,s);next+=s;step++}};
   /* 대기·정답 공개 화면: 음악 파일 (The Awards - Polytunes, Pixabay). 파일을 못 읽으면 위의 합성 음악으로 대신 */
   const FILE={lobby:'bgm/awards.mp3'};let aud=null,fadeT=null,fileBad=false;
@@ -330,9 +330,9 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
   return{set(n){if(n===track&&!(n&&FILE[n]&&on&&(!aud||aud.paused)))return;track=n;run()},
     kick(){if(on&&track&&FILE[track]&&!fileBad&&(!aud||aud.paused))run()},
     toggle(){on=!on;persist();run();return on},isOn:()=>on,
-    vol(v){vol=v;persist();if(master)master.gain.value=vol*.4;if(aud&&!aud.paused){clearInterval(fadeT);aud.volume=fileVol()}},getVol:()=>vol,
-    hit(){if(!on||!init())return;const t=ctx.currentTime+.02;kick(t,.7);noise(t,.45,.16,2500)},
-    fanfare(){if(!on||!init())return;const t=ctx.currentTime+.05;[60,64,67,72,67,72,76].forEach((m,k)=>tone(t+k*.13,m,.4,'square',.1));
+    vol(v){vol=v;persist();if(master)master.gain.value=vol*1.2;if(aud&&!aud.paused){clearInterval(fadeT);aud.volume=fileVol()}},getVol:()=>vol,
+    hit(){if(!on||!init())return;if(ctx.state==='suspended')ctx.resume();const t=ctx.currentTime+.02;kick(t,.9);noise(t,.6,.35,2500)},
+    fanfare(){if(!on||!init())return;if(ctx.state==='suspended')ctx.resume();const t=ctx.currentTime+.05;[60,64,67,72,67,72,76].forEach((m,k)=>tone(t+k*.13,m,.4,'square',.1));
       [72,76,79].forEach(m=>tone(t+.95,m,1.5,'triangle',.25));noise(t+.95,1.2,.18,3000);kick(t+.95,.8)}}})();
 
 /* 편집 */
