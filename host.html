@@ -521,7 +521,7 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
   const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button>`;
   const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
   /* 2) 발표 중·발표 후 */
-  const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);if(!(F.slots>0&&!F.drawn))confetti({msg:'🎉 축하합니다!',sub:`최종 당첨자 ${F.n}분`});setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set('lobby')},4500)};
+  const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);if(!(F.slots>0&&!F.drawn))confetti({msg:'🎉 축하합니다!',sub:`최종 당첨자 ${F.n}분`});setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set(F.slots>0&&!F.drawn?'roll':'lobby')},F.slots>0&&!F.drawn?2500:4500)};
   const stepR=()=>{if(st.stage!=='rolling'||!H||H.id!==gid)return;const k=st.shown;st.shown++;const el=box.querySelector(`[data-k="${k}"]`);
     if(el){el.classList.remove('back');el.classList.add('flip');}BGM.hit();
     const left=C-st.shown;$('lleft').textContent=left>0?`남은 순위 ${left}명`:'';const b=$('lrnext');
