@@ -484,7 +484,7 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
     if(b)b.textContent=`다음 순위 공개 (남은 ${left}명)`};
   /* 1) 발표 전 */
   if(st.stage==='intro'){BGM.set(null);
-    box.innerHTML=meta+`<div class="endintro"><img class="mas" src="img/grad.webp" alt=""><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명${F.slots>0?` · 확정 ${(F.confirmed||[]).length}명 + 추첨 ${F.slots}명`:''}</p></div>
+    box.innerHTML=meta+`<div class="endintro"><img class="mas" src="img/grad.webp" alt=""><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명</p></div>
       <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');const b=$('lrnext');if(b)b.focus()};return}
   const done=st.stage==='done';
