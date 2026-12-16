@@ -404,7 +404,7 @@ let HG=null;try{HG=JSON.parse(localStorage.getItem(HK))}catch(e){}
 let H=null,lkey='',ltick=null,deadline=0,busy=false,doneQ='',pollT=null,errN=0;
 const shown=new Set();
 const joinURL=()=>`${location.origin}${location.pathname.replace(/host(\.html)?$/,'')}?g=${HG?HG.id:''}`;
-let msgAt=0;const liveMsg=(t,keep)=>{if(keep&&Date.now()-msgAt<4000)return;if(!keep)msgAt=Date.now();$('lsub').textContent=t;if($('cvmsg'))$('cvmsg').textContent=t};
+let msgAt=0;const liveMsg=(t,keep)=>{if(keep&&Date.now()-msgAt<4000)return;if(!keep)msgAt=Date.now();$('lsub').textContent=t;if($('cvmsg'))$('cvmsg').textContent=/^제한 시간/.test(t)?'':t};
 const norm=s=>String(s??'').replace(/\s/g,'').toLowerCase();
 const buildKey=()=>S.qs.map(q=>q.t==='mc'?{q:q.q,t:'mc',c:q.c,a:q.a,p:q.p}:q.t==='ox'?{q:q.q,t:'ox',a:q.a,p:q.p}:{q:q.q,t:'short',a:String(q.a),p:q.p,acc:String(q.a).split(/[()\/,]/).map(norm).filter(Boolean)});
 const ansTxt=q=>q.t==='mc'?`${+q.a+1}번 ${q.c[q.a]}`:String(q.a);
@@ -415,7 +415,8 @@ const poll0=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
   catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
   renderLive();pollT=setTimeout(poll,800)};
 const act=async(a,qi)=>{if(busy||!HG)return;busy=true;try{H=await rpc('host_action',{p_gid:HG.id,p_tok:HG.token,p_act:a,p_qi:qi??null});renderLive()}catch(e){liveMsg('처리하지 못했어요. 다시 눌러 주세요.')}busy=false};
-const newGame=async()=>{if(busy)return;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>{clearTimeout(x.t);clearInterval(x.spin)});
+let coverOn=true;
+const newGame=async()=>{if(busy)return;coverOn=false;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>{clearTimeout(x.t);clearInterval(x.spin)});
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
   catch(e){liveMsg('새 게임을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}busy=false;poll()};
 const revealL=()=>{if(!H||H.phase!=='q'||doneQ===H.id+H.qi)return;doneQ=H.id+H.qi;stopL();act('reveal');beep(660,.12);setTimeout(()=>beep(990,.3),130)};
@@ -452,7 +453,7 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
   const need=F.tied&&F.tied.length&&F.slots>0;
   const st=endSt[H.id]||(endSt[H.id]={stage:H.announced?'done':'intro',shown:0,t:null});
   const meta=`<div class="meta"><span class="chip g">상위 ${F.n}명</span><span class="chip">총 ${H.count}명 참가</span></div>`;
-  const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button>`;
+  const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button>`;
   const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
   /* 2) 발표 중·발표 후 */
   const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set('lobby')},4500)};
@@ -499,18 +500,22 @@ const closeQR=()=>{$('qrov').classList.add('hide')};
 $('qrov').onclick=closeQR;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQR()});
 let rsz=null;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(H&&H.phase==='lobby')drawQR($('qr'));if(!$('qrov').classList.contains('hide'))drawQR($('qrbig'))},250)});
 let menuT=null;
-const runUI=()=>{const on=(!H||['q','r','end'].includes(H.phase))&&!$('live').classList.contains('hide'),b=document.body;b.classList.toggle('run',on);if(!on)b.classList.remove('menu');const m=b.classList.contains('menu');$('menuBtn').textContent=m?'메뉴 닫기':'메뉴';$('menuBtn').setAttribute('aria-expanded',m)};
+const runUI=()=>{const on=!$('live').classList.contains('hide'),b=document.body;b.classList.toggle('run',on);if(!on)b.classList.remove('menu');const m=b.classList.contains('menu');$('menuBtn').textContent=m?'메뉴 닫기':'메뉴';$('menuBtn').setAttribute('aria-expanded',m)};
 $('menuBtn').onclick=()=>{document.body.classList.toggle('menu');clearTimeout(menuT);if(document.body.classList.contains('menu'))menuT=setTimeout(()=>{document.body.classList.remove('menu');runUI()},10000);runUI()};
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='lcov'){coverOn=true;lkey='';renderLive()}});
 const renderLive=()=>{runUI();
-  $('live').classList.toggle('lob',!H||H.phase==='lobby'||H.phase==='end');
+  if(H&&(H.phase==='q'||H.phase==='r'))coverOn=false;
+  const cov=!H||(coverOn&&(H.phase==='lobby'||H.phase==='end'));
+  $('live').classList.toggle('lob',cov||H.phase==='lobby'||H.phase==='end');
   if(drawing){renderRank();return}
   renderRank();const box=$('lstage');
   const cdOn=!!H&&H.phase==='q'&&H.cd>0;
-  const key=H?H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':'')+(cdOn?'c':''):'none';
-  if(key!==lkey){lkey=key;if(!H)BGM.set('lobby');else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',r:'lobby'}[H.phase]||null);  // 문제 풀이 중에는 배경음악 없음
-    if(!H){stopL();box.innerHTML=`<div class="cover"><img class="cvm" src="img/hello.webp" alt=""><div class="cvt"><h1>${cvH(cv1())}</h1><i></i><p>${esc(cv2())}</p></div><img class="cvm r" src="img/sport.webp" alt=""></div>
-      <div class="cvb"><button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기 · QR 만들기</button><span>준비된 문제 ${S.qs.length}개</span><span id="cvmsg"></span></div>`;$('lgo').onclick=newGame}
-    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><p class="cnt"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div></div></div><div class="navb"><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
+  const key=cov?'cover'+(H?H.phase:''):H.id+H.phase+H.qi+(H.final&&H.final.drawn?'d':'')+(cdOn?'c':'');
+  if(key!==lkey){lkey=key;if(cov)BGM.set('lobby');else if(cdOn)BGM.set(null);else if(H.phase!=='end')BGM.set({lobby:'lobby',r:'lobby'}[H.phase]||null);  // 문제 풀이 중에는 배경음악 없음
+    if(cov){stopL();const cont=!!H&&H.phase==='lobby';box.innerHTML=`<div class="cover"><img class="cvm" src="img/hello.webp" alt=""><div class="cvt"><h1>${cvH(cv1())}</h1><i></i><p>${esc(cv2())}</p></div><img class="cvm r" src="img/sport.webp" alt=""></div>
+      <div class="cvb">${cont?`<button class="main" id="lcont" style="background:var(--gold);color:#1d2730;border:0">QR 입장 화면으로 (${H.count}명 입장 중)</button><button id="lgo" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button>`:`<button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기 · QR 만들기</button>`}<span>준비된 문제 ${S.qs.length}개</span><span id="cvmsg"></span></div>`;
+      $('lgo').onclick=newGame;if($('lcont'))$('lcont').onclick=()=>{coverOn=false;lkey='';renderLive()}}
+    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 들어오세요</h2><p class="cnt"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div></div></div><div class="navb"><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
 
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
