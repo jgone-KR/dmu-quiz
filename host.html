@@ -456,20 +456,20 @@ const renderEnd=box=>{const F=H.final;if(!F){box.innerHTML='<p class="note">결�
   const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
   /* 2) 발표 중·발표 후 */
   const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set('lobby')},4500)};
-  const stepR=()=>{if(st.stage!=='rolling'||!H||H.id!==gid)return;st.shown++;const k=C-st.shown,el=box.querySelector(`[data-k="${k}"]`);
+  const stepR=()=>{if(st.stage!=='rolling'||!H||H.id!==gid)return;const k=st.shown;st.shown++;const el=box.querySelector(`[data-k="${k}"]`);
     if(el){el.classList.remove('back');el.classList.add('flip');try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}BGM.hit();
     const left=C-st.shown;$('lleft').textContent=left>0?`남은 순위 ${left}명`:'';const b=$('lrnext');
     if(left<=0){if(b){b.disabled=true;b.textContent='순위 발표 끝!'}st.t=setTimeout(finish,1200);return}
     if(b)b.textContent=`다음 순위 공개 (남은 ${left}명)`};
   /* 1) 발표 전 */
   if(st.stage==='intro'){BGM.set(null);
-    box.innerHTML=meta+`<div class="endintro"><img class="mas" src="img/grad.webp" alt=""><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명 · 버튼을 누를 때마다 아래 순위부터 한 명씩 공개해요</p></div>
+    box.innerHTML=meta+`<div class="endintro"><img class="mas" src="img/grad.webp" alt=""><p>최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명 · 버튼을 누를 때마다 높은 순위부터 한 명씩 공개해요</p></div>
       <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');const b=$('lrnext');if(b)b.focus()};return}
   const done=st.stage==='done';
   const wins=F.confirmed.map((p,k)=>({...p,k,d:false})).concat(done?(drawn||[]).map(id=>(F.tied||[]).find(p=>p.id===id)).filter(Boolean).map((p,i)=>({...p,k:-1,d:true,di:i})):[]);
   const dr=st.dr;if(done&&drawn&&dr==null&&!st.dsent){st.dsent=1;act('drawshow')}
-  const card=p=>{const hidden=(!done&&p.k>=0&&(C-1-p.k)>=st.shown)||(p.d&&dr!=null&&p.di>=dr);
+  const card=p=>{const hidden=(!done&&p.k>=0&&p.k>=st.shown)||(p.d&&dr!=null&&p.di>=dr);
     return `<div class="${p.d?'dw':''}${hidden?' back':''}" data-k="${p.k}"${p.d?` data-di="${p.di}"`:''}><i>${p.d?'당첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}</b>${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}<span>${p.s}점</span></div>`};
   box.innerHTML=meta+`<h2 class="q" style="min-height:0">${!done?'최종 순위 발표 중':dr!=null?'추첨 결과 발표 중':need&&!drawn?`확정 ${C}명 · 남은 ${F.slots}자리는 추첨`:`최종 ${wins.length}명`} <small id="lleft" class="lleft">${!done&&C-st.shown>0?`남은 순위 ${C-st.shown}명`:''}</small></h2>
    <div class="wins">${wins.map(card).join('')}</div>
