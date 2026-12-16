@@ -14,3 +14,4 @@
 - 마스코트 이미지 `img/`: 동양미래대학교 마스코트 (학교 소유)
 - 글꼴: Pretendard (SIL Open Font License 1.1)
 - QR 코드: qrcodejs (MIT License)
+- 순위·추첨 발표 긴장감 음악 `bgm/tension.mp3`: 이 프로젝트에서 직접 합성해 만든 곡
