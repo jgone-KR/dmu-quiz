@@ -160,6 +160,11 @@ OX: 문제 | O 또는 X | 점수
     <div class="row"><input id="rsGid" inputmode="numeric" maxlength="6" placeholder="입장 번호 6자리" aria-label="입장 번호"><input id="rsCode" maxlength="8" placeholder="이어받기 코드 8자리" aria-label="이어받기 코드" autocomplete="off" style="text-transform:uppercase"><button id="rsGo" class="pri">이어받기</button></div>
     <p class="s" id="rsMsg"></p>
   </div>
+  <div class="card"><b>명단 내려받기</b>
+    <p class="s">지금 열려 있는 게임(진행 중이거나 끝난 게임)의 명단을 엑셀에서 열리는 파일로 내려받아요. 행사가 끝난 뒤 다른 컴퓨터에서 받으려면 위 '진행 이어받기'로 그 게임을 먼저 불러오세요.</p>
+    <div class="row"><button id="exAll">참여자 전체 명단</button><button id="exWin">최종 당첨자 명단</button></div>
+    <p class="s" id="exMsg"></p>
+  </div>
   <div class="row"><button id="rAll">예시 문제로 되돌리기</button></div>
   <p class="s" id="sMsg"></p>
 </main>
@@ -444,6 +449,30 @@ document.addEventListener('keydown',e=>{if($('live').classList.contains('hide')|
   const ov=$('qrov');if(ov&&!ov.classList.contains('hide')&&getComputedStyle(ov).display!=='none'){ov.click();return}
   const now=Date.now();if(now-padT<700)return;padT=now;   // 두 번 눌림 방지
   const b=[...$('lstage').querySelectorAll('button.main')].find(x=>!x.disabled&&x.offsetParent!==null);if(b)b.click()});
+/* 명단 내려받기 (엑셀에서 열리는 CSV) */
+const csvDl=(name,rows)=>{const q=v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const b=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+const exportList=async kind=>{const m=$('exMsg');if(!HG)return m.textContent='열려 있는 게임이 없어요. 진행 이어받기로 그 게임을 먼저 불러와 주세요.';
+  m.textContent='명단을 가져오는 중…';
+  try{const r=await rpc('host_export',{p_gid:HG.id,p_tok:HG.token}),F=r.final||{},L=r.players||[];
+    const conf=new Set((F.confirmed||[]).map(x=>x.id)),tied=new Set((F.tied||[]).map(x=>x.id)),dr=new Set(F.drawn||[]);
+    const rk=p=>1+L.filter(x=>x.score>p.score).length,same=p=>L.filter(x=>x.score===p.score).length;
+    const res=p=>conf.has(p.id)?'당첨(확정)':tied.has(p.id)?(F.drawn?(dr.has(p.id)?'당첨(추첨)':'추첨 탈락'):'추첨 대상'):'';
+    const d=new Date(),day=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const base=String(r.title||'퀴즈').replace(/[\\/:*?"<>|「」]/g,'').trim().replace(/\s+/g,'_');
+    const rkTxt=p=>(same(p)>1?'공동 ':'')+rk(p)+'위';
+    if(kind==='all'){
+      csvDl(`${base}_참여자명단_${day}.csv`,[['순위','이름','점수','맞힌 문제',`답한 문제 (전체 ${r.n}문제)`,'결과','입장 시각'],
+        ...L.map(p=>[rkTxt(p),p.name,p.score,p.right,p.answered,res(p),new Date(p.joined).toLocaleString('ko-KR')])]);
+      m.textContent=`참여자 ${L.length}명 명단을 내려받았어요. 엑셀에서 열면 돼요.`}
+    else{const W=L.filter(p=>res(p).startsWith('당첨'));
+      if(!W.length)return m.textContent='아직 최종 당첨자가 없어요. 결과 발표(추첨까지) 뒤에 내려받아 주세요.';
+      csvDl(`${base}_최종당첨자_${day}.csv`,[['번호','이름','점수','순위','구분','당첨 확인 번호'],
+        ...W.map((p,i)=>[i+1,p.name,p.score,rkTxt(p),res(p)==='당첨(확정)'?'확정':'추첨',p.code?`="${p.code}"`:''])]);
+      m.textContent=`최종 당첨자 ${W.length}명 명단을 내려받았어요.`+(F.slots>0&&!F.drawn?' (아직 추첨 전이라 확정자만 들어 있어요)':'')}}
+  catch(e){m.textContent='명단을 가져오지 못했어요. 잠시 후 다시 시도해 주세요.'}};
+$('exAll').onclick=()=>exportList('all');$('exWin').onclick=()=>exportList('win');
 let coverOn=true;
 const newGame=async()=>{if(busy)return;coverOn=false;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>{clearTimeout(x.t);clearInterval(x.spin)});
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
