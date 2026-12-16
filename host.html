@@ -213,7 +213,7 @@ OX: 문제 | O 또는 X | 점수
 .cdwrap b{font-size:clamp(170px,24vw,340px);line-height:1;font-weight:900;display:block}.pop{animation:pop .9s ease-out}
 @keyframes pop{from{transform:scale(1.7);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:1}}
 .cover{min-height:max(360px,calc(100vh - 250px));display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;gap:2vw;text-align:center;position:relative;z-index:1}
-.cvt h1{margin:0;font-size:clamp(44px,6.4vw,124px);font-weight:900;line-height:1.05;letter-spacing:-1px;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.cvt h1{margin:0;text-wrap:balance;font-size:clamp(40px,5.6vw,116px);font-weight:900;line-height:1.05;letter-spacing:-1px;text-shadow:0 6px 30px rgba(0,0,0,.25)}
 .cvt i{display:block;width:min(40%,240px);height:6px;border-radius:3px;background:var(--gold);margin:clamp(16px,3vh,36px) auto}
 .cvt p{margin:0;font-size:clamp(22px,2.7vw,48px);font-weight:800;color:var(--gold);line-height:1.35}
 .cvm{width:clamp(110px,14vw,270px);height:auto;justify-self:end;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3));animation:bob 1.8s ease-in-out infinite alternate}.cvm.r{justify-self:start;animation-delay:-.9s}
@@ -222,7 +222,7 @@ OX: 문제 | O 또는 X | 점수
 .mas{display:block;height:auto;pointer-events:none;user-select:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
 .lobby .mas{position:absolute;right:0;top:-10px;width:clamp(110px,11vw,200px)}.lobby .lside>.evt,.lobby .lside>h2,.lobby .lside>p:not(.hint){padding-right:clamp(110px,11vw,200px)}
 .endintro .mas{width:clamp(150px,16vw,240px);margin:0 auto;animation:bob 1.6s ease-in-out infinite alternate}
-.tie{position:relative}.tie{padding-right:clamp(90px,8vw,120px)!important}.tie .mas{position:absolute;right:14px;bottom:8px;width:clamp(64px,6vw,90px)}
+.tie{position:relative}.tie{padding-right:clamp(90px,8vw,120px)!important}.tie .names{max-height:none;overflow:visible;padding:6px 4px}.tie .mas{position:absolute;right:14px;bottom:8px;width:clamp(64px,6vw,90px)}
 @keyframes bob{to{transform:translateY(-10px)}}
 .endintro h2{font-size:clamp(40px,6vw,84px);text-wrap:balance}.endintro .sub{color:#fff;opacity:.85;font-weight:600}
 .lleft{font-size:.45em;color:var(--gold);margin-left:12px;white-space:nowrap}
@@ -379,7 +379,7 @@ $('bCopy').onclick=async()=>{const t=S.qs.map(q=>q.t==='mc'?`객관식: ${q.q} |
 
 /* 설정 */
 const CV1='DMU 2027 NEW YEAR QUIZ',CV2='동양미래대학교의 어제와 오늘, 그리고 내일';
-const cvH=t=>{const m=t.match(/^(.*?\b\d{4})\s+(.+)$/);return m?`<small>${esc(m[1])}</small>${esc(m[2])}`:esc(t)};
+const cvH=t=>{const m=t.match(/^(.*?\b\d{4})\s+(.+)$/);return m?`${esc(m[1])}<br>${esc(m[2])}`:esc(t)};
 const cv1=()=>S.c1==null?CV1:S.c1,cv2=()=>S.c2==null?CV2:S.c2;
 const renderSet=()=>{$('sC1').value=cv1();$('sC2').value=cv2();$('sTitle').value=S.title;$('sTime').value=S.time;$('sWin').value=S.win||10;$('ttl').textContent=S.title;
 };
