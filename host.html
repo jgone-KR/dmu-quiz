@@ -485,9 +485,11 @@ const newGame=async()=>{if(busy)return;coverOn=false;if(!S.qs.length)return live
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
   catch(e){liveMsg('새 게임을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')}busy=false;poll()};
 const revealL=()=>{if(!H||H.phase!=='q'||doneQ===H.id+H.qi)return;doneQ=H.id+H.qi;stopL();act('reveal');beep(660,.12);setTimeout(()=>beep(990,.3),130)};
-const stopL=()=>{clearInterval(ltick);ltick=null};
-const runL=()=>{stopL();const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));const el=$('lsec');if(el){el.textContent=s;$('larc').style.strokeDashoffset=276.5*(1-s/H.time);$('lring').classList.toggle('warn',s<=5)}
-  if(s<=3&&s>0&&el&&el.dataset.b!=s){el.dataset.b=s;beep(880,.15)}if(s<=0)revealL()};f();ltick=setInterval(f,250)};
+let lraf=0;const stopL=()=>{clearInterval(ltick);ltick=null;cancelAnimationFrame(lraf);lraf=0};
+const runL=()=>{stopL();const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));const el=$('lsec');if(el){el.textContent=s;$('lring').classList.toggle('warn',s<=5)}
+  if(s<=3&&s>0&&el&&el.dataset.b!=s){el.dataset.b=s;beep(880,.15)}if(s<=0)revealL()};f();ltick=setInterval(f,250);
+  /* 남은 시간 고리: 1초 단위가 아니라 매 화면마다 부드럽게 줄어듦 */
+  const g=()=>{const a=$('larc');if(!a||!H){lraf=0;return}const r=Math.max(0,Math.min(1,(deadline-Date.now())/(H.time*1000)));a.style.strokeDashoffset=276.5*(1-r);lraf=requestAnimationFrame(g)};g()};
 
 let rkSig='';
 const renderRank=()=>{const box=$('lrank');
