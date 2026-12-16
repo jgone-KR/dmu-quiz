@@ -175,7 +175,8 @@ OX: 문제 | O 또는 X | 점수
 .qr img,.qr canvas{width:100%!important;height:100%!important;image-rendering:pixelated}
 .lside{display:grid;gap:14px;align-content:center}
 .evt{margin:0;font-size:clamp(20px,2.2vw,28px);font-weight:800;color:var(--gold)}
-.lside .names{max-height:max(160px,calc(100vh - 520px));gap:6px}.lside .names span{padding:4px 12px;font-size:15px}
+.lobby .lside>.evt{margin-top:clamp(24px,7vh,90px)}
+.lside .names{max-height:max(140px,calc(100vh - 590px));gap:6px}.lside .names span{padding:4px 12px;font-size:15px}
 .pin{font-weight:900;font-size:clamp(48px,6.5vw,96px);color:var(--gold);letter-spacing:6px;line-height:1}
 .hint{margin:0;opacity:.8;font-size:15px}
 #live.lob{grid-template-columns:minmax(0,1fr)}#live.lob .board{display:none}
@@ -581,7 +582,7 @@ const renderLive=()=>{runUI();
     if(cov){stopL();const cont=!!H&&(H.phase==='lobby'||H.phase==='end');box.innerHTML=`<div class="cover"><img class="cvm" src="img/hello.webp" alt=""><div class="cvt"><h1>${cvH(cv1())}</h1><i></i><p>${esc(cv2())}</p></div><img class="cvm r" src="img/sport.webp" alt=""></div>
       <div class="cvb">${cont?`<button class="main" id="lcont" style="background:var(--gold);color:#1d2730;border:0">${H.phase==='end'?'결과 화면으로':`QR 입장 화면으로 (${H.count}명 입장 중)`}</button><button id="lgo" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button>`:`<button class="main" id="lgo" style="background:var(--gold);color:#1d2730;border:0">새 게임 열기 · QR 만들기</button>`}<span>준비된 문제 ${S.qs.length}개</span><span id="cvmsg"></span></div>`;
       $('lgo').onclick=newGame;if($('lcont'))$('lcont').onclick=()=>{coverOn=false;lkey='';renderLive()}}
-    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 입장해 주세요</h2><p class="lhint">입장할 때 이름과 부서명을 입력해 주세요 (예시: 안윤모(교육지원팀))</p><p class="cnt"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div></div></div><div class="navb"><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
+    else if(H.phase==='lobby'){box.innerHTML=`<div class="lobby"><button class="qr" id="qr" aria-label="QR 코드 화면 가득 보기"><div>QR 코드를 만들지 못했어요.<br>휴대폰 주소창에 아래 주소를 입력해 주세요.<br><br><b style="font-size:20px;word-break:break-all">${esc(joinURL())}</b></div></button><div class="lside"><img class="mas" src="img/hello.webp" alt=""><p class="evt">${esc(H.title||S.title)}</p><h2>휴대폰 카메라로 QR을 찍고 입장해 주세요</h2><p class="lhint">예시: 안윤모(교육지원팀)</p><p class="cnt"><span class="big" id="lcnt">0</span> 명 입장</p><div class="names" id="lnames"></div></div></div><div class="navb"><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button><button class="main" id="lstart">첫 문제 시작 (<span id="lnq">${H.n}</span>문제)</button></div>`;
       drawQR($('qr'));$('qr').onclick=openQR;
 
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
