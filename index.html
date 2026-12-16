@@ -43,6 +43,12 @@ input{background:#fff;color:#1d2730;border:0;border-radius:12px;font-size:20px;p
 .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
 .err{min-height:1.5em;margin:0;color:#ffe08a}
 .small{opacity:.85;margin:0}
+#cele{position:fixed;inset:0;z-index:60;pointer-events:none}#cele canvas{width:100%;height:100%;display:block}
+.cmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;animation:cmIn 5.2s ease forwards;}
+.cmsg>div{display:grid;justify-items:center;gap:6px;background:rgba(0,45,80,.9);border:4px solid #ded521;border-radius:28px;padding:3vh 5vw;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.cmsg b{font-size:clamp(44px,8vw,150px);font-weight:900;color:#fff;line-height:1.1;text-shadow:0 8px 40px rgba(0,0,0,.45)}
+.cmsg span{font-size:clamp(22px,3vw,54px);font-weight:800;color:#ded521;text-shadow:0 4px 20px rgba(0,0,0,.45)}
+@keyframes cmIn{0%{opacity:0;transform:scale(.6)}9%{opacity:1;transform:scale(1.06)}14%{transform:scale(1)}72%{opacity:1}100%{opacity:0}}
 .mas{display:block;margin:0 auto;width:clamp(110px,36vw,170px);height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25));pointer-events:none}
 .mas.bob{animation:bob 1.4s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -62,6 +68,20 @@ let me=null;try{me=JSON.parse(localStorage.getItem(CK))}catch(e){}
 let gTitle='',st=null,vkey='',pollT=null,deadline=0,tick=null,sent={},errN=0;
 
 const head=()=>st?`<div class="ph"><span>${esc(st.name)}</span><span>${st.score}점</span></div>`:'';
+/* 폭죽(색종이) 효과: 사진 없이 캔버스로 그림 */
+const confetti=(o={})=>{try{const old=document.getElementById('cele');if(old)old.remove();
+  const d=document.createElement('div');d.id='cele';d.innerHTML=`<canvas></canvas>${o.msg?`<div class="cmsg"><div><b>${o.msg}</b>${o.sub?`<span>${o.sub}</span>`:''}</div></div>`:''}`;document.body.appendChild(d);
+  const c=d.querySelector('canvas'),x=c.getContext('2d'),r=Math.min(2,window.devicePixelRatio||1),W=c.width=innerWidth*r,Hh=c.height=innerHeight*r;
+  const cols=['#ded521','#ffffff','#1f8fcc','#7cc8f2','#ffe66b'],ps=[],k=o.n||120,s=(o.scale||1)*r;
+  const burst=(sx,ang)=>{for(let i=0;i<k;i++){const a=ang+(Math.random()-.5)*.8,sp=(12+Math.random()*15)*s;
+    ps.push({x:sx,y:Hh+10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,w:(6+Math.random()*8)*s,h:(4+Math.random()*6)*s,a:Math.random()*6,va:(Math.random()-.5)*.35,c:cols[i%cols.length]})}};
+  burst(W*.06,-Math.PI/2+.42);burst(W*.94,-Math.PI/2-.42);
+  const t2=setTimeout(()=>{burst(W*.3,-Math.PI/2+.15);burst(W*.7,-Math.PI/2-.15)},650);
+  const dur=o.dur||5200,t0=performance.now();
+  const f=now=>{const t=now-t0;x.clearRect(0,0,W,Hh);const al=t>dur-1200?Math.max(0,(dur-t)/1200):1;x.globalAlpha=al;
+    for(const p of ps){p.vy=Math.min(p.vy+.42*s,3.2*s);p.vx*=.985;p.x+=p.vx+Math.sin(t/300+p.a)*.6*s;p.y+=p.vy;p.a+=p.va;
+      x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*1.7)));x.restore()}
+    if(t<dur&&d.isConnected)requestAnimationFrame(f);else{clearTimeout(t2);d.remove()}};requestAnimationFrame(f)}catch(e){}};window.confetti=confetti;
 const mimg=(n,b)=>`<img class="mas${b?' bob':''}" src="img/${n}.webp" alt="">`;
 const msg=(h,sub='',big='',extra='',m='')=>{app.innerHTML=head()+`<div class="msg">${m?mimg(m,1):''}${big?`<div class="big">${big}</div>`:''}<h2>${h}</h2>${sub?`<p class="note2">${sub}</p>`:''}${extra}</div>`};
 const codeBox=()=>st.code?`<div class="code"><small>당첨 확인 번호</small><b>${esc(st.code)}</b><em>상품 받을 때 이 화면을 보여 주세요</em></div>`:'';
@@ -111,7 +131,7 @@ function render(force){
   if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','','','hello');
   if(st.phase==='end'){const n=st.fn||10;
     if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근','','guitar');
-    if(st.fs==='win')return msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat(),'grad');
+    if(st.fs==='win'){msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat(),'grad');const ck='cf:'+gid;if(window.__cf!==ck){window.__cf=ck;setTimeout(()=>confetti({n:60,scale:.8,dur:4500}),150)}return}
     if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`,'sport');
     if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
     return msg('최종 결과','수고하셨어요!','',stat())}
