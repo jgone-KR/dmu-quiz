@@ -435,6 +435,15 @@ const confetti=(o={})=>{try{const old=document.getElementById('cele');if(old)old
     for(const p of ps){p.vy=Math.min(p.vy+.42*s,3.2*s);p.vx*=.985;p.x+=p.vx+Math.sin(t/300+p.a)*.6*s;p.y+=p.vy;p.a+=p.va;
       x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.a*1.7)));x.restore()}
     if(t<dur&&d.isConnected)requestAnimationFrame(f);else{clearTimeout(t2);d.remove()}};requestAnimationFrame(f)}catch(e){}};window.confetti=confetti;
+/* 프레젠터(레이저 포인터) 지원: 다음 버튼(PageDown·→·↓)을 누르면 화면의 노란 버튼을 대신 눌러요 */
+let padT=0;
+document.addEventListener('keydown',e=>{if($('live').classList.contains('hide')||e.altKey||e.ctrlKey||e.metaKey)return;
+  const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  const fwd=['PageDown','ArrowRight','ArrowDown'].includes(e.key)||((e.key===' '||e.key==='Enter')&&!(t&&t.tagName==='BUTTON'));
+  if(!fwd)return;e.preventDefault();
+  const ov=$('qrov');if(ov&&!ov.classList.contains('hide')&&getComputedStyle(ov).display!=='none'){ov.click();return}
+  const now=Date.now();if(now-padT<700)return;padT=now;   // 두 번 눌림 방지
+  const b=[...$('lstage').querySelectorAll('button.main')].find(x=>!x.disabled&&x.offsetParent!==null);if(b)b.click()});
 let coverOn=true;
 const newGame=async()=>{if(busy)return;coverOn=false;if(!S.qs.length)return liveMsg('문제 편집에서 문제를 먼저 넣어 주세요.');busy=true;stopL();Object.values(endSt).forEach(x=>{clearTimeout(x.t);clearInterval(x.spin)});
   try{const r=await rpc('create_game',{p_title:S.title,p_key:buildKey(),p_time:S.time});HG={id:r.id,token:r.token};dirty=false;try{localStorage.setItem(HK,JSON.stringify(HG))}catch(e){}lkey='';shown.clear()}
