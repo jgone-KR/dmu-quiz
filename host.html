@@ -456,7 +456,9 @@ document.addEventListener('keydown',e=>{if($('live').classList.contains('hide')|
   if(!fwd)return;e.preventDefault();
   const ov=$('qrov');if(ov&&!ov.classList.contains('hide')&&getComputedStyle(ov).display!=='none'){ov.click();return}
   const now=Date.now();if(now-padT<700)return;padT=now;   // 두 번 눌림 방지
-  const b=[...$('lstage').querySelectorAll('button.main')].find(x=>!x.disabled&&x.offsetParent!==null);if(b)b.click()});
+  const b=[...$('lstage').querySelectorAll('button.main')].find(x=>!x.disabled&&x.offsetParent!==null);if(b)return b.click();
+  /* 최종 발표가 모두 끝난 화면(노란 버튼 없음·축하 팝업 닫힘)에서 한 번 더 누르면 첫 화면으로 */
+  const c=$('lcov'),L=$('lstage');if(H&&H.phase==='end'&&c&&c.offsetParent!==null&&!L.querySelector('button.main')&&!L.querySelector('.tie')&&!document.getElementById('cele'))c.click()});
 /* 명단 내려받기 (엑셀에서 열리는 CSV) */
 const csvDl=(name,rows)=>{const q=v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const b=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
