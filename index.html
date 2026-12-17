@@ -89,21 +89,21 @@ const codeBox=()=>st.code?`<div class="code"><small>당첨 확인 번호</small>
 const stat=()=>`<div class="stat"><div><small>내 순위</small><b>${st.same>1?'<span class="gd">공동</span>':''}${st.rank}위</b><em>${st.total}명 중${st.same>1?`<br>${st.same}명 동점`:''}</em></div><div><small>내 점수</small><b>${st.score}</b><em>점</em></div></div>`;
 
 /* 1. 입장 번호 */
-if(!gid){app.innerHTML=`<div class="msg">${mimg('hello')}<h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>
+if(!gid){app.innerHTML=`<div class="msg">${mimg('bow')}<h2>퀴즈 입장</h2><p class="small">진행 화면에 보이는 6자리 입장 번호를 넣어 주세요.</p>
   <form id="f" style="display:grid;gap:10px"><input id="pin" inputmode="numeric" maxlength="6" placeholder="입장 번호 6자리" aria-label="입장 번호" autocomplete="off"><button class="go">들어가기</button></form></div>`;
   $('f').onsubmit=e=>{e.preventDefault();const v=$('pin').value.replace(/\D/g,'');if(v.length===6)location.search='?g='+v;else $('pin').focus()}}
 else if(!me){nameForm();rpc('game_info',{p_gid:gid}).then(i=>{if(!i){const e=$('er');if(e)e.textContent='입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.';return}
   gTitle=i.title||'';if(gTitle){document.title=gTitle+' · 참가';const h=$('gt');if(h)h.textContent=gTitle}}).catch(()=>{})}else poll();
 
 /* 2. 이름 입력 */
-function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg">${mimg('hoodie')}<h2 id="gt">${esc(gTitle||'퀴즈 입장')}</h2><p class="small">이름과 부서명을 입력해 주세요.<br>예시: 안윤모(교육지원팀)</p>
+function nameForm(err=''){clearTimeout(pollT);app.innerHTML=`<div class="msg">${mimg('bow')}<h2 id="gt">${esc(gTitle||'퀴즈 입장')}</h2><p class="small">이름과 부서명을 입력해 주세요.<br>예시: 안윤모(교육지원팀)</p>
   <form id="f" style="display:grid;gap:10px"><input id="nm" maxlength="24" placeholder="예: 안윤모(교육지원팀)" autocomplete="off" aria-label="이름"><button class="go" id="gb">입장하기</button><p class="err" id="er">${esc(err)}</p></form></div>`;
   $('f').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();$('gb').disabled=true;
     try{const r=await rpc('join_game',{p_gid:gid,p_name:n});me={pid:r.pid,token:r.token};try{localStorage.setItem(CK,JSON.stringify(me))}catch(_){}poll()}
     catch(e){$('gb').disabled=false;if(/dup name/.test(e.message))return rejoinAsk(n);$('er').textContent=/no game/.test(e.message)?'입장 번호에 해당하는 게임이 없어요. 번호를 다시 확인해 주세요.':/full/.test(e.message)?'참가 인원이 가득 찼어요.':'입장하지 못했어요. 잠시 후 다시 눌러 주세요.'}}}
 
 /* 같은 이름으로 이미 입장한 기록이 있을 때: 창을 닫았다 다시 온 본인이면 그대로 이어서 */
-function rejoinAsk(n){app.innerHTML=`<div class="msg">${mimg('hoodie')}<h2>이미 입장한 이름이에요</h2><p class="small"><b>${esc(n)}</b> 이름으로 입장한 기록이 있어요.<br>창을 닫았다가 다시 들어오셨다면 아래 버튼을 눌러 주세요. 점수는 그대로 이어져요.</p>
+function rejoinAsk(n){app.innerHTML=`<div class="msg">${mimg('bow')}<h2>이미 입장한 이름이에요</h2><p class="small"><b>${esc(n)}</b> 이름으로 입장한 기록이 있어요.<br>창을 닫았다가 다시 들어오셨다면 아래 버튼을 눌러 주세요. 점수는 그대로 이어져요.</p>
   <div style="display:grid;gap:10px"><button class="go" id="rj">네, 제 이름이에요. 다시 들어가기</button><button id="rn" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)">아니요, 다른 이름으로 입장할게요</button><p class="err" id="er"></p></div></div>`;
   $('rn').onclick=()=>nameForm('다른 분이 이미 쓰는 이름이에요. 이름 뒤 부서명을 다르게 적어 주세요.');
   $('rj').onclick=async()=>{$('rj').disabled=true;try{const r=await rpc('rejoin_game',{p_gid:gid,p_name:n});me={pid:r.pid,token:r.token};try{localStorage.setItem(CK,JSON.stringify(me))}catch(_){}vkey='';poll()}
@@ -111,7 +111,7 @@ function rejoinAsk(n){app.innerHTML=`<div class="msg">${mimg('hoodie')}<h2>이�
 
 /* 이름 고치기 */
 let editing=false;
-function renameForm(){if(!st)return;editing=true;clearInterval(tick);app.innerHTML=`<div class="msg">${mimg('hoodie')}<h2>이름 고치기</h2><p class="small">이름과 부서명을 입력해 주세요.<br>예시: 안윤모(교육지원팀)</p>
+function renameForm(){if(!st)return;editing=true;clearInterval(tick);app.innerHTML=`<div class="msg">${mimg('bow')}<h2>이름 고치기</h2><p class="small">이름과 부서명을 입력해 주세요.<br>예시: 안윤모(교육지원팀)</p>
   <form id="f" style="display:grid;gap:10px"><input id="nm" maxlength="24" value="${esc(st.name)}" autocomplete="off" aria-label="이름"><button class="go" id="gb">저장</button><button type="button" id="cx" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4)">취소</button><p class="err" id="er"></p></form></div>`;
   const done=()=>{editing=false;vkey='';render(true)};$('cx').onclick=done;
   $('f').onsubmit=async e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();if(n===st.name)return done();$('gb').disabled=true;
@@ -147,13 +147,13 @@ function render(force){
   const key=[st.phase,st.qi,my,pending,st.score,st.fs,cdOn].join('|');
   if(st.phase==='q'){deadline=Date.now()+st.left_ms}
   if(key===vkey&&!force)return;vkey=key;clearInterval(tick);
-  if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','','<p class="small" style="margin-top:14px">이름을 잘못 적었다면 <a href="#" data-rename style="color:#ded521;font-weight:800">이름 고치기</a></p>','hello');
+  if(st.phase==='lobby')return msg('입장 완료!','진행자가 시작하면 여기에 문제가 나와요. 화면을 켜 둔 채로 기다려 주세요.','','<p class="small" style="margin-top:14px">이름을 잘못 적었다면 <a href="#" data-rename style="color:#ded521;font-weight:800">이름 고치기</a></p>','f_mic');
   if(st.phase==='end'){const n=st.fn||10;
-    if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근','','guitar');
-    if(st.fs==='win'){msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat(),'grad');const ck='cf:'+gid;if(window.__cf!==ck){window.__cf=ck;setTimeout(()=>confetti({n:60,scale:.8,dur:4500}),150)}return}
-    if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`,'sport');
-    if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat());
-    return msg('최종 결과','수고하셨어요!','',stat())}
+    if(st.fs==='wait')return msg('결과 발표 중!','큰 화면에서 순위를 한 명씩 공개하고 있어요. 발표가 끝나면 내 결과가 여기에 나와요.','두근두근','','announce');
+    if(st.fs==='win'){msg(`상위 ${n}명에 들었어요!`,'','축하해요',codeBox()+stat(),'luckybag');const ck='cf:'+gid;if(window.__cf!==ck){window.__cf=ck;setTimeout(()=>confetti({n:60,scale:.8,dur:4500}),150)}return}
+    if(st.fs==='tie')return msg('동점자 추첨 대상이에요',`${st.score}점 동점자 ${st.tiedN}명 중 ${st.slots}명을 추첨해요. 큰 화면을 봐 주세요.`,'',stat()+`<p class="note2">내 확인 번호 <b>${esc(st.code||'')}</b></p>`,'f_think');
+    if(st.fs==='lose')return msg('아쉽게 추첨에서 빠졌어요','수고하셨어요!','',stat(),'f_cheer');
+    return msg('최종 결과','수고하셨어요!','',stat(),'f_cheer')}
   if(cdOn){const end=Date.now()+st.cd;let last=0;msg(st.qi?'다음 문제가 곧 나와요':'첫 번째 문제가 곧 나와요',`문제 ${st.qi+1} / ${st.n}`,' ');
     const b=app.querySelector('.msg .big');if(b)b.classList.add('cd');
     const f=()=>{const s=Math.ceil((end-Date.now())/1000);if(s<=0){clearInterval(tick);clearTimeout(pollT);poll();return}
