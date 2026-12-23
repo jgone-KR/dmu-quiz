@@ -280,20 +280,40 @@ OX: 문제 | O 또는 X | 점수
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 .rest{display:grid;gap:6px}.rest div{display:flex;justify-content:space-between;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 14px}
 .res button{justify-self:center;background:#fff;color:var(--red2)}
-/* 행운 추첨 룰렛 */
-.lucky{position:relative;z-index:1;flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,72px);align-items:center;min-height:0;padding:10px 0}
-.wheel{position:relative;width:min(calc(100vh - 250px),44vw);min-width:260px;aspect-ratio:1;margin:0 auto}
-.wheel canvas{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 0 0 7px #8a6410,0 0 0 13px #e9c25a,0 16px 44px rgba(0,0,0,.5)}
-.wheel .ptr{position:absolute;left:50%;top:-26px;transform:translateX(-50%);width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-top:50px solid var(--gold);filter:drop-shadow(0 4px 3px rgba(0,0,0,.45));z-index:2}
-.wheel .hub{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#e0b22e 55%,#8a6410);box-shadow:0 4px 14px rgba(0,0,0,.45);display:grid;place-items:center;z-index:1}
-.wheel .hub img{width:80%}
+/* 행운 추첨 슬롯머신 */
+.lucky{position:relative;z-index:1;flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;min-height:0;padding:10px 0}
+.slot{--h:clamp(64px,min(11vh,6.2vw),120px);position:relative;background:linear-gradient(180deg,#c8102e,#8e0b21);border-radius:28px;padding:18px 22px 22px;box-shadow:0 0 0 6px #e9c25a,0 0 0 11px #8a6410,0 18px 48px rgba(0,0,0,.5);margin-right:46px}
+.slot .marq{text-align:center;font:900 clamp(26px,3vw,46px) "Pretendard",sans-serif;letter-spacing:4px;color:#ffe680;text-shadow:0 0 12px rgba(255,214,90,.9),0 3px 0 #6b0716;margin-bottom:8px}
+.slot .marq span{color:#fff}
+.slot .bulbs{display:flex;justify-content:space-between;padding:0 6px;margin:8px 0}
+.slot .bulbs i{width:clamp(9px,.9vw,14px);aspect-ratio:1;border-radius:50%;background:#ffe680;box-shadow:0 0 8px #ffd23f;animation:bulb 1.2s steps(1) infinite}
+.slot .bulbs i:nth-child(odd){animation-delay:-.6s}
+.slot.on .bulbs i{animation-duration:.24s}.slot.on .bulbs i:nth-child(odd){animation-delay:-.12s}
+@keyframes bulb{0%{background:#ffe680;box-shadow:0 0 10px #ffd23f}50%{background:#6b4a1a;box-shadow:none}}
+.slot .win{position:relative;height:calc(var(--h)*3);overflow:hidden;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 5px #1d2730}
+.slot .win::before,.slot .win::after{content:"";position:absolute;left:0;right:0;height:calc(var(--h)*1.05);z-index:2;pointer-events:none}
+.slot .win::before{top:0;background:linear-gradient(#1d2730e6,#1d273000)}
+.slot .win::after{bottom:0;background:linear-gradient(#1d273000,#1d2730e6)}
+.slot .reel{will-change:transform}
+.slot .reel div{height:var(--h);display:flex;align-items:center;justify-content:center;padding:0 18px;font:900 calc(var(--h)*.4) "Pretendard",sans-serif;color:#1d2730;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .reel.fast div{filter:blur(2.5px)}
+.slot .reel div.hit{color:var(--red)}
+.slot .line{position:absolute;left:-2px;right:-2px;top:var(--h);height:var(--h);border-top:4px solid var(--gold);border-bottom:4px solid var(--gold);z-index:3;pointer-events:none;box-shadow:0 0 18px rgba(222,213,33,.6)}
+.slot .line::before,.slot .line::after{content:"";position:absolute;top:50%;transform:translateY(-50%);border:14px solid transparent}
+.slot .line::before{left:0;border-left-color:var(--gold)}.slot .line::after{right:0;border-right-color:var(--gold)}
+.slot .lever{position:absolute;right:-46px;top:50%;width:36px;height:46%;transform:translateY(-50%)}
+.slot .lever i{position:absolute;left:4px;right:4px;bottom:0;height:34px;border-radius:8px;background:#8a6410}
+.slot .lever b{position:absolute;left:50%;bottom:20px;width:10px;height:100%;margin-left:-5px;background:linear-gradient(90deg,#bbb,#fff,#999);border-radius:5px;transform-origin:50% 100%}
+.slot .lever b::before{content:"";position:absolute;left:50%;top:-18px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a8a,#c8102e 60%,#6b0716)}
+.slot .lever.pull b{animation:lever .9s ease-in-out}
+@keyframes lever{30%{transform:scaleY(-.55)}100%{transform:none}}
 .lkside{display:grid;gap:10px;align-content:center;min-width:0}
 .lkside .mas{width:clamp(80px,8vw,140px);animation:bob 1.6s ease-in-out infinite alternate}
 .lkside .evt{margin:0;color:var(--gold);font-weight:800;font-size:clamp(18px,2vw,28px)}
 .lkside h2{margin:0;font-size:clamp(36px,4.6vw,72px)}
 .lkside .sub{margin:0;color:#dfe9f2;font-size:clamp(14px,1.25vw,19px);font-weight:600}
 .lkside .wins{grid-template-columns:repeat(var(--c,3),minmax(0,1fr));margin-top:10px}
-@media (max-width:900px){.lucky{grid-template-columns:1fr}.wheel{width:min(80vw,50vh)}}
+@media (max-width:900px){.lucky{grid-template-columns:1fr}}
 </style>
 
 
@@ -598,17 +618,6 @@ let luckyOn=false;
 const lxList=()=>String(S.lx??'20, 27').split(/[^0-9]+/).map(Number).filter(n=>n>0);
 const lkN=()=>Math.max(0,Math.min(30,Math.round(S.lk??3)));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const paintWheel=(cv,names)=>{const dpr=window.devicePixelRatio||1,W=Math.round(cv.clientWidth*dpr)||600;cv.width=cv.height=W;const x=cv.getContext('2d'),c=W/2,r=c-W*.012,N=names.length;
-  x.clearRect(0,0,W,W);if(!N)return;const seg=Math.PI*2/N,rad=d=>d*Math.PI/180;
-  for(let k=0;k<N;k++){const a=rad(-90)+k*seg;x.beginPath();x.moveTo(c,c);x.arc(c,c,r,a-seg/2,a+seg/2);x.closePath();
-    x.fillStyle=(N%2&&k===N-1)?'#0b7a3e':k%2?'#1d2730':'#b3122e';x.fill();x.strokeStyle='#e9c25a';x.lineWidth=W*.004;x.stroke()}
-  x.beginPath();x.arc(c,c,r,0,Math.PI*2);x.lineWidth=W*.022;x.strokeStyle='#e9c25a';x.stroke();
-  for(let k=0;k<N;k++){const a=rad(-90)+k*seg-seg/2;x.beginPath();x.arc(c+Math.cos(a)*r*.985,c+Math.sin(a)*r*.985,W*.0075,0,Math.PI*2);x.fillStyle='#fff7d6';x.fill()}
-  x.fillStyle='#fff';x.textAlign='right';x.textBaseline='middle';const maxW=r*.64,maxH=Math.min(r*.07,2*Math.PI*r*.62/N*.62);
-  names.forEach((nm,k)=>{x.save();x.translate(c,c);x.rotate(rad(-90)+k*seg);let fs=maxH,t=String(nm);x.font=`800 ${fs}px Pretendard,sans-serif`;
-    while(x.measureText(t).width>maxW&&fs>r*.034){fs*=.93;x.font=`800 ${fs}px Pretendard,sans-serif`}
-    if(x.measureText(t).width>maxW){while(t.length>2&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);t+='…'}
-    x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=W*.004;x.fillText(t,r*.9,0);x.restore()})};
 const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},ex=lxList();
   const R=LS(K)||{picks:[],extra:0};const keep=()=>LS(K,R);const want=()=>lkN()+(R.extra||0);
   const btn='style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)"';
@@ -624,26 +633,32 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
   const win=new Set([...(F.confirmed||[]).map(x=>x.id),...(F.drawn||[])]);
   const base=L.filter(p=>p.score>0&&!win.has(p.id)&&!ex.includes(ord[p.id]));
   const pool=()=>{const pk=new Set(R.picks.map(x=>x.id));return base.filter(p=>!pk.has(p.id))};
-  let rot=R.rot||0,spinning=false;
+  const pickN=(arr,n)=>Array.from({length:n},()=>arr.length?arr[Math.floor(Math.random()*arr.length)].name:'');
+  let spinning=false;
   const draw=flipLast=>{const n=want(),slots=Math.max(n,R.picks.length),doneAll=R.picks.length>=n;
     const cards=Array.from({length:slots},(_,i)=>{const p=R.picks[i];return p?`<div class="dw${flipLast&&i===R.picks.length-1?' flip':''}"><i>행운 당첨</i><b>${esc(p.name)}</b><span>${p.s}점</span></div>`:`<div class="back"><i>.</i><b>.</b></div>`}).join('');
     const left=pool().length;
+    if(!R.cur||R.cur.length!==3)R.cur=pickN(base,3);
     box.innerHTML=`<div class="meta"><span class="chip g">행운 추첨</span><span class="chip">대상 ${base.length}명</span></div>
-     <div class="lucky"><div class="wheel"><i class="ptr"></i><canvas id="lwc"></canvas><b class="hub"><img src="img/luckybag.webp" alt=""></b></div>
+     <div class="lucky"><div class="slot" id="lslot"><div class="marq"><span>★</span> LUCKY DRAW <span>★</span></div><div class="bulbs">${'<i></i>'.repeat(14)}</div>
+       <div class="win"><div class="reel" id="lreel">${R.cur.map((t,i)=>`<div${i===1&&R.picks.length?' class="hit"':''}>${esc(t)}</div>`).join('')}</div><i class="line"></i></div>
+       <div class="bulbs">${'<i></i>'.repeat(14)}</div><div class="lever" id="llev"><b></b><i></i></div></div>
      <div class="lkside"><img class="mas" src="img/f_cheer.webp" alt=""><p class="evt">아쉬운 분들을 위한</p><h2>행운 추첨</h2><p class="sub">${base.length}명 중 ${n}명 · 최종 당첨자, 0점${ex.length?', 입장 '+ex.join('·')+'번째':''} 제외</p><div class="wins" style="--c:${Math.min(slots,3)||1}">${cards}</div></div></div>`+
-     nav(!left&&!doneAll?`<button class="main" disabled>더 뽑을 사람이 없어요</button>`:!doneAll?`<button class="main" id="lspin">${R.picks.length?'다음':'첫 번째'} 룰렛 돌리기 (${R.picks.length+1} / ${n})</button>`:left?`<button id="lmore" ${btn}>한 명 더 추첨</button>`:'');
-    bindNav();const cv=$('lwc');
-    if(!R.names||!R.names.length){const P=shuf(pool()).slice(0,24);R.names=P.map(p=>p.name)}
-    paintWheel(cv,R.names);cv.style.transform=`rotate(${rot}deg)`;
+     nav(!left&&!doneAll?`<button class="main" disabled>더 뽑을 사람이 없어요</button>`:!doneAll?`<button class="main" id="lspin">${R.picks.length?'다음':'첫 번째'} 슬롯 돌리기 (${R.picks.length+1} / ${n})</button>`:left?`<button id="lmore" ${btn}>한 명 더 추첨</button>`:'');
+    bindNav();
     if($('lmore'))$('lmore').onclick=()=>{R.extra=(R.extra||0)+1;keep();draw()};
-    if($('lspin'))$('lspin').onclick=()=>{if(spinning)return;const P=pool();if(!P.length)return;spinning=true;const b=$('lspin');b.disabled=true;b.textContent='룰렛이 돌아가는 중…';
-      const w=P[Math.floor(Math.random()*P.length)],others=shuf(P.filter(p=>p!==w)).slice(0,23),N=others.length+1,wi=Math.floor(Math.random()*N);
-      const names=others.map(p=>p.name);names.splice(wi,0,w.name);paintWheel(cv,names);
-      const seg=360/N,target=-wi*seg+(Math.random()-.5)*seg*.6,cur=rot,end=cur+360*7+(((target-cur)%360)+360)%360,t0=performance.now(),D=7600;
-      BGM.set('drum');
-      const f=now=>{if(!alive()){spinning=false;return}const q=Math.min(1,(now-t0)/D),e=1-Math.pow(1-q,4);rot=cur+(end-cur)*e;cv.style.transform=`rotate(${rot}deg)`;
+    if($('lspin'))$('lspin').onclick=()=>{if(spinning)return;const P=pool();if(!P.length)return;spinning=true;const b=$('lspin');b.disabled=true;b.textContent='슬롯이 돌아가는 중…';
+      const w=P[Math.floor(Math.random()*P.length)],rest=P.filter(p=>p!==w),others=rest.length?rest:P;
+      const K2=46,strip=[...R.cur,...pickN(others,K2),w.name,...pickN(others,1)],tgt=3+K2;   // tgt: 당첨자 위치(가운데 줄)
+      const reel=$('lreel'),slot=$('lslot');reel.innerHTML=strip.map(t=>`<div>${esc(t)}</div>`).join('');
+      const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=6800;
+      slot.classList.add('on');const lev=$('llev');lev.classList.remove('pull');void lev.offsetWidth;lev.classList.add('pull');BGM.set('drum');
+      /* 처음엔 빠르게, 끝에서 살짝 지나갔다가 되돌아와 멈춤 */
+      const pos=q=>{const m=Math.min(1,q/.86);let y=end*(1-Math.pow(1-m,4));if(q>.86)y-=h*.3*Math.sin(Math.PI*(q-.86)/.14);return y};
+      const f=now=>{if(!alive()){spinning=false;return}const q=Math.min(1,(now-t0)/D);reel.style.transform=`translateY(${pos(q)}px)`;
+        reel.classList.toggle('fast',q<.72);
         if(q<1)return requestAnimationFrame(f);
-        rot=((rot%360)+360)%360;R.picks.push({id:w.id,name:w.name,s:w.score});R.rot=rot;R.names=names;keep();spinning=false;
+        R.picks.push({id:w.id,name:w.name,s:w.score});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
         BGM.set(null);BGM.hit();draw(true);
         if(R.picks.length>=want()){setTimeout(()=>{if(!alive())return;BGM.fanfare();confetti({img:'img/luckybag.webp',msg:'🎉 축하합니다!',sub:`행운 추첨 당첨 ${R.picks.length}명`})},900);setTimeout(()=>{if(alive())BGM.set('lobby')},5000)}
         else setTimeout(()=>{if(alive()&&!spinning)BGM.set('lobby')},1800)};
