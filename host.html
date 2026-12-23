@@ -626,6 +626,9 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
 };
 
 let drawing=false;
+/* 1→첫 번째, 2→두 번째 … 99까지 우리말 서수 */
+const ordKo=n=>{if(n===1)return '첫 번째';const U=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],T=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+  if(n<1||n>99)return n+'번째';const t=Math.floor(n/10),u=n%10;return (n===20?'스무':T[t]+U[u])+' 번째'};
 /* ---- 행운 추첨 (카지노 룰렛) ----
    대상: 0점이 아니고, 최종 당첨자가 아니고, 설정한 입장 순서(기본 20·27번째)가 아닌 참가자. 한 번 뽑힌 사람은 다시 안 뽑힘.
    결과는 이 컴퓨터에 게임별로 저장되어 새로고침해도 유지됨. */
@@ -714,7 +717,7 @@ const renderLive=()=>{runUI();
       $('lstart').onclick=()=>{closeQR();act('start',0)};shown.clear()}
     else if(H.phase==='end'){stopL();lk?renderLucky(box):renderEnd(box)}
     else if(cdOn){stopL();const end=Date.now()+H.cd;let last=0;
-      box.innerHTML=`<div class="meta"><span class="chip">문제 ${H.qi+1} / ${H.n}</span></div><div class="cdwrap"><img class="mas" src="img/podium.webp" alt="" style="width:clamp(90px,9vw,160px);margin:0 auto -6px"><p>${H.qi?`${H.qi+1}번째 문제`:'첫 번째 문제'}</p><b id="lcd"></b></div>`;
+      box.innerHTML=`<div class="meta"><span class="chip">문제 ${H.qi+1} / ${H.n}</span></div><div class="cdwrap"><img class="mas" src="img/podium.webp" alt="" style="width:clamp(90px,9vw,160px);margin:0 auto -6px"><p>${ordKo(H.qi+1)} 문제</p><b id="lcd"></b></div>`;
       const f=()=>{const s=Math.ceil((end-Date.now())/1000),el=$('lcd');if(s<=0){stopL();lkey='';poll();return}
         if(el&&s!==last){last=s;el.textContent=s;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');beep(s===1?880:660,.14)}};f();ltick=setInterval(f,100)}
     else{const rv=H.phase==='r'?H.reveal:null,last=H.qi>=H.n-1,q=H.q;
