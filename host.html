@@ -153,8 +153,8 @@ OX: 문제 | O 또는 X | 점수
     <p class="qh">대기·정답 공개 음악: “The Awards” – Polytunes (Pixabay 콘텐츠 라이선스). 문제 푸는 동안에는 음악이 나오지 않아요.</p>
     <label class="lbl" for="sTime">문제당 제한 시간(초)</label><input id="sTime" type="number" min="5" max="300" step="5">
     <label class="lbl" for="sWin">최종 선발 인원 (동점이면 경계선에서 추첨)</label><input id="sWin" type="number" min="1" max="500" step="1">
-    <label class="lbl" for="sLk">행운 추첨 인원 (최종 발표 뒤 룰렛 · 0이면 안 함)</label><input id="sLk" type="number" min="0" max="30" step="1">
-    <label class="lbl" for="sLx">행운 추첨에서 뺄 입장 순서 (쉼표로 구분)</label><input id="sLx" type="text" placeholder="예: 20, 27">
+    <label class="lbl" for="sLk">행운 추첨: 무작위 추첨 인원 (최종 당첨자·0점 제외)</label><input id="sLk" type="number" min="0" max="30" step="1">
+    <label class="lbl" for="sLx">행운 추첨: QR 입장 순서 당첨 (쉼표로 구분, 비우면 안 함)</label><input id="sLx" type="text" placeholder="예: 20, 27">
   </div>
   <div class="card"><b>진행 이어받기</b>
     <p class="s">진행 컴퓨터가 꺼지거나 바꿔야 할 때 쓰세요. 다른 컴퓨터에서 이 진행자 화면을 열고 입장 번호와 이어받기 코드를 넣으면, 점수와 진행 상태 그대로 이어서 진행할 수 있어요. <b>이어받기 코드는 큰 화면에 띄우지 마세요.</b></p>
@@ -477,6 +477,8 @@ const poll0=async()=>{clearTimeout(pollT);if(!HG){H=null;renderLive();return}
   try{H=await rpc('host_poll',{p_gid:HG.id,p_tok:HG.token});errN=0;liveMsg('제한 시간 안에 맞히면 문제 점수를 모두 받아요. 같은 점수는 같은 순위예요.',1)}
   catch(e){errN++;if(/not host/.test(e.message)){HG=null;try{localStorage.removeItem(HK)}catch(_){}H=null}else liveMsg(`서버 연결이 불안정해요. 다시 시도하는 중… (${errN})`)}
   renderLive();pollT=setTimeout(poll,800)};
+/* 결과 저장처럼 빠지면 안 되는 요청: 진행 중인 요청이 끝나길 기다렸다 보냄 */
+const actW=async a=>{for(let k=0;k<50&&busy;k++)await new Promise(r=>setTimeout(r,100));return act(a)};
 const act=async(a,qi)=>{if(busy||!HG)return;busy=true;try{H=await rpc('host_action',{p_gid:HG.id,p_tok:HG.token,p_act:a,p_qi:qi??null});renderLive()}catch(e){liveMsg('처리하지 못했어요. 다시 눌러 주세요.')}busy=false};
 /* 폭죽(색종이) 효과: 사진 없이 캔버스로 그림 */
 const confetti=(o={})=>{try{const old=document.getElementById('cele');if(old)old.remove();
@@ -513,8 +515,8 @@ const exportList=async kind=>{const m=$('exMsg');if(!HG)return m.textContent='�
   try{const r=await rpc('host_export',{p_gid:HG.id,p_tok:HG.token}),F=r.final||{},L=r.players||[];
     const conf=new Set((F.confirmed||[]).map(x=>x.id)),tied=new Set((F.tied||[]).map(x=>x.id)),dr=new Set(F.drawn||[]);
     const rk=p=>1+L.filter(x=>x.score>p.score).length,same=p=>L.filter(x=>x.score===p.score).length;
-    const lucky=new Set(((LS('sinmu-lucky-'+HG.id)||{}).picks||[]).map(x=>x.id));
-    const res=p=>conf.has(p.id)?'당첨(확정)':tied.has(p.id)&&F.drawn&&dr.has(p.id)?'당첨(추첨)':lucky.has(p.id)?'당첨(행운 추첨)':tied.has(p.id)?(F.drawn?'추첨 탈락':'추첨 대상'):'';
+    const lucky=new Map(((LS('sinmu-lucky-'+HG.id)||{}).picks||[]).map(x=>[x.id,x]));
+    const res=p=>conf.has(p.id)?'당첨(확정)':tied.has(p.id)&&F.drawn&&dr.has(p.id)?'당첨(추첨)':lucky.has(p.id)?(lucky.get(p.id).o?`당첨(입장 ${lucky.get(p.id).o}번째)`:'당첨(행운 추첨)'):tied.has(p.id)?(F.drawn?'추첨 탈락':'추첨 대상'):'';
     const d=new Date(),day=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
     const base=String(r.title||'퀴즈').replace(/[\\/:*?"<>|「」]/g,'').trim().replace(/\s+/g,'_');
     const rkTxt=p=>(same(p)>1?'공동 ':'')+rk(p)+'위';
@@ -572,7 +574,7 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
   const again=`<button id="lagain" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">새 게임 열기</button><button id="lcov" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">첫 화면으로</button>`;
   const bindAgain=()=>{$('lagain').onclick=e=>twice(e.currentTarget,'',newGame)};
   /* 2) 발표 중·발표 후 */
-  const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();act('announce');renderEnd(box);if(!(F.slots>0&&!F.drawn))confetti({img:'img/f_sparkle.webp',msg:'🎉 축하합니다!',sub:`최종 당첨자 ${F.n}명`});setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set(F.slots>0&&!F.drawn?'roll':'lobby')},F.slots>0&&!F.drawn?2500:4500)};
+  const gid=H.id;const finish=()=>{clearTimeout(st.t);if(!H||H.id!==gid)return;st.stage='done';st.shown=C;BGM.set(null);BGM.fanfare();actW('announce');renderEnd(box);if(!(F.slots>0&&!F.drawn))confetti({img:'img/f_sparkle.webp',msg:'🎉 축하합니다!',sub:`최종 당첨자 ${F.n}명`});setTimeout(()=>{if(H&&H.phase==='end'&&!drawing)BGM.set(F.slots>0&&!F.drawn?'roll':'lobby')},F.slots>0&&!F.drawn?2500:4500)};
   const stepR=()=>{if(st.stage!=='rolling'||!H||H.id!==gid)return;const k=st.shown;st.shown++;const el=box.querySelector(`[data-k="${k}"]`);
     if(el){el.classList.remove('back');el.classList.add('flip');}BGM.hit();
     const left=C-st.shown;$('lleft').textContent=left>0?`남은 순위 ${left}명`:'';const b=$('lrnext');
@@ -585,13 +587,13 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');const b=$('lrnext');if(b)b.focus({preventScroll:true})};return}
   const done=st.stage==='done';
   const wins=F.confirmed.map((p,k)=>({...p,k,d:false})).concat(done?(drawn||[]).map(id=>(F.tied||[]).find(p=>p.id===id)).filter(Boolean).map((p,i)=>({...p,k:-1,d:true,di:i})):[]);
-  const dr=st.dr;if(done&&drawn&&dr==null&&!st.dsent){st.dsent=1;act('drawshow')}
+  const dr=drawn?st.dr:null;if(done&&drawn&&dr==null&&!st.dsent){st.dsent=1;actW('drawshow')}
   const card=p=>{const hidden=(!done&&p.k>=0&&p.k>=st.shown)||(p.d&&dr!=null&&p.di>=dr);
     return `<div class="${p.d?'dw':''}${hidden?' back':''}" data-k="${p.k}"${p.d?` data-di="${p.di}"`:''}><i>${p.d?'당첨':(sameN(p)>1?'공동 ':'')+rank(p)+'위'}</i><b>${esc(p.name)}</b>${p.code?`<em class="cd">확인 ${esc(p.code)}</em>`:''}<span>${p.s}점</span></div>`};
   box.innerHTML=meta+`<h2 class="q" style="min-height:0">${!done?(F.slots>0?`확정 ${C}명 발표 중 · 남은 ${F.slots}자리는 추첨`:'최종 순위 발표 중'):dr!=null?'추첨 결과 발표 중':need&&!drawn?(C?`확정 ${C}명 · 남은 ${F.slots}자리는 추첨`:`${F.slots}자리 모두 추첨`):`최종 ${wins.length}명`} <small id="lleft" class="lleft">${!done&&C-st.shown>0?`남은 순위 ${C-st.shown}명`:''}</small></h2>
    <div class="wins">${wins.map(card).join('')}</div>
    ${done&&need&&!(drawn&&dr==null&&!st.tieShow)?`<div class="tie${(F.tied||[]).length>24?' many':''}"><img class="mas" src="img/f_think.webp" alt=""><h3>공동 ${F.tied.length?rank(F.tied[0]):''}위 ${F.tied.length}명 중 ${F.slots}명 추첨</h3><div class="names" id="tnames">${F.tied.map(p=>`<span data-id="${esc(p.id)}" class="${drawn&&dr==null?(dset.has(p.id)?'w':'x'):drawn&&drawn.indexOf(p.id)>-1&&drawn.indexOf(p.id)<dr?'w':''}">${esc(p.name)}</span>`).join('')}</div></div>`:''}
-   <div class="navb">${!done?`<button class="main" id="lrnext">${st.shown?'다음':'첫 번째'} 순위 공개 (남은 ${C-st.shown}명)</button><button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:dr!=null?`<button class="main" id="ldnext">${dr?'다음':'첫 번째'} 당첨자 공개 (남은 ${drawn.length-dr}명)</button>`:need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:(st.tieShow||!lkN()?'':`<button class="main" id="lluck">아쉬운 분들을 위한 행운 추첨 →</button>`)+again}</div>`;
+   <div class="navb">${!done?`<button class="main" id="lrnext">${st.shown?'다음':'첫 번째'} 순위 공개 (남은 ${C-st.shown}명)</button><button id="lskip" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)">발표 건너뛰고 바로 보기</button>`:dr!=null?`<button class="main" id="ldnext">${dr?'다음':'첫 번째'} 당첨자 공개 (남은 ${drawn.length-dr}명)</button>`:need&&!drawn?`<button class="main" id="ldraw">추첨하기</button>${again}`:(st.tieShow||!(lkN()||lxList().length)?'':`<button class="main" id="lluck">아쉬운 분들을 위한 행운 추첨 →</button>`)+again}</div>`;
   if($('lagain'))bindAgain();
   if($('lluck'))$('lluck').onclick=()=>{luckyOn=true;lkey='';renderLive()};
   if($('lskip'))$('lskip').onclick=finish;
@@ -603,11 +605,15 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
     if(el){el.classList.remove('back');el.classList.add('flip');}
     const c=box.querySelector(`#tnames [data-id="${D[i]}"]`);if(c){c.classList.remove('hl');c.classList.add('w')}BGM.hit();st.dr=i+1;const left=D.length-st.dr;
     if(left>0){b.textContent=`다음 당첨자 공개 (남은 ${left}명)`;return}
-    clearInterval(st.spin);box.querySelectorAll('#tnames .hl').forEach(c=>c.classList.remove('hl'));b.disabled=true;b.textContent='당첨자 발표 끝!';st.t=setTimeout(()=>{if(!H||H.id!==gid)return;st.dr=null;st.dsent=1;st.tieShow=true;act('drawshow');renderEnd(box);
+    clearInterval(st.spin);box.querySelectorAll('#tnames .hl').forEach(c=>c.classList.remove('hl'));b.disabled=true;b.textContent='당첨자 발표 끝!';st.t=setTimeout(()=>{if(!H||H.id!==gid)return;st.dr=null;st.dsent=1;st.tieShow=true;actW('drawshow');renderEnd(box);
         setTimeout(()=>{if(!H||H.id!==gid)return;const t=box.querySelector('.tie');if(t){t.style.transition='opacity .7s';t.style.opacity='0'}setTimeout(()=>{st.tieShow=false;renderEnd(box)},750)},5300);BGM.set(null);BGM.fanfare();confetti({img:'img/f_sparkle.webp',msg:'🎉 축하합니다!',sub:`최종 당첨자 ${(H.final&&H.final.n)||''}명`});setTimeout(()=>{if(H&&H.phase==='end')BGM.set('lobby')},4500)},1400)};
   if($('ldraw'))$('ldraw').onclick=async()=>{const b=$('ldraw');b.disabled=true;b.textContent='추첨 중…';BGM.set('roll');
     const chips=[...$('tnames').children];let k=0;const spin=setInterval(()=>{chips.forEach(c=>c.classList.remove('hl'));const pick=new Set();while(pick.size<Math.min(F.slots,chips.length))pick.add(Math.floor(Math.random()*chips.length));pick.forEach(x=>chips[x].classList.add('hl'));},300);
-    drawing=true;const t0=Date.now();await act('draw');const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;st.dr=0;lkey='';renderLive();if(!((H&&H.final&&H.final.drawn)||[]).length){st.dr=null;renderEnd(box)}else{BGM.set('roll');setTimeout(()=>{const b=$('ldnext');if(b)b.focus({preventScroll:true})},50)}},wait)};
+    drawing=true;const t0=Date.now(),idle=async()=>{for(let k=0;k<50&&busy;k++)await new Promise(r=>setTimeout(r,100))},hasD=()=>!!(H&&H.final&&H.final.drawn);
+    /* 다른 저장(발표 완료 등)이 끝나길 기다렸다가 추첨. 실패하면 한 번 더 */
+    await idle();await act('draw');if(!hasD()){await new Promise(r=>setTimeout(r,500));await idle();await act('draw')}
+    const wait=Math.max(0,2600-(Date.now()-t0));setTimeout(()=>{clearInterval(spin);drawing=false;const ok=((H&&H.final&&H.final.drawn)||[]).length>0;st.dr=ok?0:null;lkey='';renderLive();
+      if(ok){BGM.set('roll');setTimeout(()=>{const b=$('ldnext');if(b)b.focus({preventScroll:true})},50)}else{BGM.set('lobby');liveMsg('추첨하지 못했어요. 인터넷 연결을 확인하고 추첨하기를 다시 눌러 주세요.')}},wait)};
 };
 
 let drawing=false;
@@ -619,7 +625,7 @@ const lxList=()=>String(S.lx??'20, 27').split(/[^0-9]+/).map(Number).filter(n=>n
 const lkN=()=>Math.max(0,Math.min(30,Math.round(S.lk??3)));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},ex=lxList();
-  const R=LS(K)||{picks:[],extra:0};const keep=()=>LS(K,R);const want=()=>lkN()+(R.extra||0);
+  const R=LS(K)||{picks:[],extra:0};const keep=()=>LS(K,R);
   const btn='style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)"';
   const nav=main=>`<div class="navb">${main}<button id="lback" ${btn}>결과 화면으로</button><button id="lcov" ${btn}>첫 화면으로</button></div>`;
   const bindNav=()=>{$('lback').onclick=()=>{luckyOn=false;lkey='';renderLive()}};
@@ -631,24 +637,28 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
   if(!alive())return;
   const ord={};L.slice().sort((a,b)=>new Date(a.joined)-new Date(b.joined)||String(a.id).localeCompare(String(b.id))).forEach((p,i)=>ord[p.id]=i+1);
   const win=new Set([...(F.confirmed||[]).map(x=>x.id),...(F.drawn||[])]);
+  /* 입장 순서 당첨(기본 20·27번째): 순서대로 먼저 공개. 나머지는 최종 당첨자·0점·입장 순서 당첨자를 뺀 사람 중 무작위 */
+  const byOrd={};L.forEach(p=>byOrd[ord[p.id]]=p);const fixed=ex.filter(n=>byOrd[n]).map(n=>({...byOrd[n],o:n}));
+  const want=()=>fixed.length+lkN()+(R.extra||0);
   const base=L.filter(p=>p.score>0&&!win.has(p.id)&&!ex.includes(ord[p.id]));
   const pool=()=>{const pk=new Set(R.picks.map(x=>x.id));return base.filter(p=>!pk.has(p.id))};
+  const nextFixed=()=>R.picks.length<fixed.length?fixed[R.picks.length]:null;
   const pickN=(arr,n)=>Array.from({length:n},()=>arr.length?arr[Math.floor(Math.random()*arr.length)].name:'');
   let spinning=false;
   const draw=flipLast=>{const n=want(),slots=Math.max(n,R.picks.length),doneAll=R.picks.length>=n;
-    const cards=Array.from({length:slots},(_,i)=>{const p=R.picks[i];return p?`<div class="dw${flipLast&&i===R.picks.length-1?' flip':''}"><i>행운 당첨</i><b>${esc(p.name)}</b><span>${p.s}점</span></div>`:`<div class="back"><i>.</i><b>.</b></div>`}).join('');
-    const left=pool().length;
+    const cards=Array.from({length:slots},(_,i)=>{const p=R.picks[i];return p?`<div class="dw${flipLast&&i===R.picks.length-1?' flip':''}"><i>${p.o?`입장 ${p.o}번째`:'행운 당첨'}</i><b>${esc(p.name)}</b><span>${p.s}점</span></div>`:`<div class="back"><i>.</i><b>.</b></div>`}).join('');
+    const nf=nextFixed(),left=pool().length+(nf?1:0);
     if(!R.cur||R.cur.length!==3)R.cur=pickN(base,3);
-    box.innerHTML=`<div class="meta"><span class="chip g">행운 추첨</span><span class="chip">대상 ${base.length}명</span></div>
+    box.innerHTML=`<div class="meta"><span class="chip g">행운 추첨</span><span class="chip">총 ${n}명</span></div>
      <div class="lucky"><div class="slot" id="lslot"><div class="marq"><span>★</span> LUCKY DRAW <span>★</span></div><div class="bulbs">${'<i></i>'.repeat(14)}</div>
        <div class="win"><div class="reel" id="lreel">${R.cur.map((t,i)=>`<div${i===1&&R.picks.length?' class="hit"':''}>${esc(t)}</div>`).join('')}</div><i class="line"></i></div>
        <div class="bulbs">${'<i></i>'.repeat(14)}</div><div class="lever" id="llev"><b></b><i></i></div></div>
-     <div class="lkside"><img class="mas" src="img/f_cheer.webp" alt=""><p class="evt">아쉬운 분들을 위한</p><h2>행운 추첨</h2><p class="sub">${base.length}명 중 ${n}명 · 최종 당첨자, 0점${ex.length?', 입장 '+ex.join('·')+'번째':''} 제외</p><div class="wins" style="--c:${Math.min(slots,3)||1}">${cards}</div></div></div>`+
-     nav(!left&&!doneAll?`<button class="main" disabled>더 뽑을 사람이 없어요</button>`:!doneAll?`<button class="main" id="lspin">${R.picks.length?'다음':'첫 번째'} 슬롯 돌리기 (${R.picks.length+1} / ${n})</button>`:left?`<button id="lmore" ${btn}>한 명 더 추첨</button>`:'');
+     <div class="lkside"><img class="mas" src="img/f_cheer.webp" alt=""><p class="evt">아쉬운 분들을 위한</p><h2>행운 추첨</h2><p class="sub">${fixed.length?`QR 입장 ${fixed.map(x=>x.o).join('·')}번째 ${fixed.length}명 + `:''}추첨 ${n-fixed.length}명<br>추첨은 최종 당첨자·0점${fixed.length?'·입장 순서 당첨자':''}를 뺀 ${base.length}명 중에서</p><div class="wins" style="--c:${Math.min(slots,3)||1}">${cards}</div></div></div>`+
+     nav(!left&&!doneAll?`<button class="main" disabled>더 뽑을 사람이 없어요</button>`:!doneAll?`<button class="main" id="lspin">${nf?`QR 입장 ${nf.o}번째 주인공은? (${R.picks.length+1} / ${n})`:`행운 추첨 슬롯 돌리기 (${R.picks.length+1} / ${n})`}</button>`:pool().length?`<button id="lmore" ${btn}>한 명 더 추첨</button>`:'');
     bindNav();
     if($('lmore'))$('lmore').onclick=()=>{R.extra=(R.extra||0)+1;keep();draw()};
-    if($('lspin'))$('lspin').onclick=()=>{if(spinning)return;const P=pool();if(!P.length)return;spinning=true;const b=$('lspin');b.disabled=true;b.textContent='슬롯이 돌아가는 중…';
-      const w=P[Math.floor(Math.random()*P.length)],rest=P.filter(p=>p!==w),others=rest.length?rest:P;
+    if($('lspin'))$('lspin').onclick=()=>{if(spinning)return;const fx=nextFixed(),P=pool();if(!fx&&!P.length)return;spinning=true;const b=$('lspin');b.disabled=true;b.textContent='슬롯이 돌아가는 중…';
+      const w=fx||P[Math.floor(Math.random()*P.length)],rest=(P.length?P:L).filter(p=>p.id!==w.id),others=rest.length?rest:[w];
       const K2=46,strip=[...R.cur,...pickN(others,K2),w.name,...pickN(others,1)],tgt=3+K2;   // tgt: 당첨자 위치(가운데 줄)
       const reel=$('lreel'),slot=$('lslot');reel.innerHTML=strip.map(t=>`<div>${esc(t)}</div>`).join('');
       const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=6800;
@@ -658,7 +668,7 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
       const f=now=>{if(!alive()){spinning=false;return}const q=Math.min(1,(now-t0)/D);reel.style.transform=`translateY(${pos(q)}px)`;
         reel.classList.toggle('fast',q<.72);
         if(q<1)return requestAnimationFrame(f);
-        R.picks.push({id:w.id,name:w.name,s:w.score});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
+        R.picks.push({id:w.id,name:w.name,s:w.score,o:w.o||0});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
         BGM.set(null);BGM.hit();draw(true);
         if(R.picks.length>=want()){setTimeout(()=>{if(!alive())return;BGM.fanfare();confetti({img:'img/luckybag.webp',msg:'🎉 축하합니다!',sub:`행운 추첨 당첨 ${R.picks.length}명`})},900);setTimeout(()=>{if(alive())BGM.set('lobby')},5000)}
         else setTimeout(()=>{if(alive()&&!spinning)BGM.set('lobby')},1800)};
