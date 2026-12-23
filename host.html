@@ -322,6 +322,9 @@ OX: 문제 | O 또는 X | 점수
 .lkside h2{font-size:clamp(34px,4.2vw,66px)}
 .lkside .wins .dw,.lkside .wins .back{min-height:0}
 .slot{--h:clamp(56px,min(10vh,6vw),112px)}
+.tie .names{overflow-x:hidden;padding:6px 8px}
+.tie .names .hl{transform:none}
+@keyframes tfade{from{opacity:0}}.tie .names span{animation:tfade .35s both}  /* 크게 튀어나오는 효과는 칸을 넘쳐 스크롤 막대를 만들어서 서서히 나타나게 */  /* 크기를 키우면 칸이 넘쳐 스크롤 막대가 잠깐 생김: 테두리·빛으로만 강조 */
 </style>
 
 
@@ -385,7 +388,7 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
     roll:{bpm:150,len:16,play(i,t){noise(t,.09,.42+.12*(i%2),1100);if(i%4===0)tone(t,33,.35,'sine',.35)}}};
   const tick=()=>{if(!track||!ctx)return;const tr=T[track],s=60/tr.bpm/4;while(next<ctx.currentTime+.15){tr.play(step%tr.len,next,s);next+=s;step++}};
   /* 대기·정답 공개 화면: 음악 파일 (The Awards - Polytunes, Pixabay). 파일을 못 읽으면 위의 합성 음악으로 대신 */
-  const FILE={lobby:'bgm/awards.mp3',roll:'bgm/tension.mp3'};const auds={},bad={};
+  const FILE={lobby:'bgm/awards.mp3',roll:'bgm/epic.mp3'};const auds={},bad={};
   let dk=1;const fileVol=n=>Math.min(1,vol*.8*dk);  /* dk: 문제 사이(정답 공개) 화면에서 사회자 멘트가 잘 들리도록 줄이는 비율 */
   const fadeTo=(a,target,done)=>{clearInterval(a._f);a._f=setInterval(()=>{const v=a.volume,d=target-v;if(Math.abs(d)<=.04){a.volume=target;clearInterval(a._f);if(done)done();return}a.volume=Math.min(1,Math.max(0,v+Math.sign(d)*.04))},40)};
   const getA=n=>{if(!auds[n]){const a=auds[n]=new Audio(FILE[n]);a.loop=true;a.preload='auto';a.volume=0;a.onerror=()=>{bad[n]=true;if(track===n)run()}}return auds[n]};
@@ -672,14 +675,15 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
     if($('lmore'))$('lmore').onclick=()=>{R.extra=(R.extra||0)+1;keep();draw()};
     if($('lspin'))$('lspin').onclick=()=>{if(spinning)return;const fx=nextFixed(),P=pool();if(!fx&&!P.length)return;spinning=true;const b=$('lspin');b.disabled=true;b.textContent='슬롯이 돌아가는 중…';
       const w=fx||P[Math.floor(Math.random()*P.length)],rest=(P.length?P:L).filter(p=>p.id!==w.id),others=rest.length?rest:[w];
-      const K2=46,strip=[...R.cur,...pickN(others,K2),w.name,...pickN(others,1)],tgt=3+K2;   // tgt: 당첨자 위치(가운데 줄)
+      const K2=46,strip=[...R.cur,...pickN(others,K2),w.name,...pickN(others,3)],tgt=3+K2;   // tgt: 당첨자 위치(가운데 줄)
       const reel=$('lreel'),slot=$('lslot');reel.innerHTML=strip.map(t=>`<div>${esc(t)}</div>`).join('');
-      const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=6800;
-      slot.classList.add('on');const lev=$('llev');lev.classList.remove('pull');void lev.offsetWidth;lev.classList.add('pull');BGM.set('drum');
+      const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=9200;
+      slot.classList.add('on');const lev=$('llev');lev.classList.remove('pull');void lev.offsetWidth;lev.classList.add('pull');BGM.set('roll');
       /* 처음엔 빠르게, 끝에서 살짝 지나갔다가 되돌아와 멈춤 */
-      const pos=q=>{const m=Math.min(1,q/.86);let y=end*(1-Math.pow(1-m,4));if(q>.86)y-=h*.3*Math.sin(Math.PI*(q-.86)/.14);return y};
+      /* 0~66%: 빠르게 돌다 서서히 느려지며 당첨자 바로 다음 칸까지 감 → 66~100%: 위아래로 크게 왔다갔다(다음 사람↔이전 사람)하다 당첨자에서 멈춤 */
+      const J=.66,A=.95;const pos=q=>{if(q<J){const m=q/J;return (end-A*h)*(1-Math.pow(1-m,3))}const t=(q-J)/(1-J);return end-A*h*Math.exp(-2.1*t)*Math.cos(3.5*Math.PI*t)};
       const f=now=>{if(!alive()){spinning=false;return}const q=Math.min(1,(now-t0)/D);reel.style.transform=`translateY(${pos(q)}px)`;
-        reel.classList.toggle('fast',q<.72);
+        reel.classList.toggle('fast',q<.5);
         if(q<1)return requestAnimationFrame(f);
         R.picks.push({id:w.id,name:w.name,s:w.score,o:w.o||0});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
         BGM.set(null);BGM.hit();draw(true);
