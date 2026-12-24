@@ -645,7 +645,7 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
   const nav=main=>`<div class="navb">${main}<button id="lback" ${btn}>결과 화면으로</button><button id="lcov" ${btn}>첫 화면으로</button></div>`;
   const bindNav=()=>{$('lback').onclick=()=>{luckyOn=false;lkey='';renderLive()}};
   const alive=()=>H&&H.id===gid&&luckyOn&&lkey==='lucky'+gid;
-  BGM.set('lobby');
+  BGM.set('roll');   // 행운 추첨 화면: 순위 발표 때와 같은 웅장한 음악
   box.innerHTML=`<div class="meta"><span class="chip g">행운 추첨</span></div><p class="note">참가자 명단을 불러오는 중…</p>`;
   let L;try{L=(await rpc('host_export',{p_gid:HG.id,p_tok:HG.token})).players||[]}
   catch(e){if(!alive())return;box.innerHTML=`<div class="meta"><span class="chip g">행운 추첨</span></div><p class="note">명단을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>`+nav(`<button class="main" id="lkre">다시 불러오기</button>`);bindNav();$('lkre').onclick=()=>renderLucky(box);return}
@@ -662,6 +662,7 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
   const nextFixed=()=>R.picks.length<fixed.length?fixed[R.picks.length]:null;
   const pickN=(arr,n)=>Array.from({length:n},()=>arr.length?arr[Math.floor(Math.random()*arr.length)].name:'');
   let spinning=false;
+  if(R.picks.length>=want())BGM.set('lobby');
   const draw=flipLast=>{const n=want(),slots=Math.max(n,R.picks.length),doneAll=R.picks.length>=n;
     const cards=Array.from({length:slots},(_,i)=>{const p=R.picks[i];return p?`<div class="dw${flipLast&&i===R.picks.length-1?' flip':''}"><i>${p.o?`입장 ${p.o}번째`:'행운 당첨'}</i><b>${esc(p.name)}</b><span>${p.s}점</span></div>`:`<div class="back"><i>.</i><b>.</b></div>`}).join('');
     const nf=nextFixed(),left=pool().length+(nf?1:0);
@@ -688,7 +689,7 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
         R.picks.push({id:w.id,name:w.name,s:w.score,o:w.o||0});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
         BGM.set(null);BGM.hit();draw(true);
         if(R.picks.length>=want()){setTimeout(()=>{if(!alive())return;BGM.fanfare();confetti({img:'img/luckybag.webp',msg:'🎉 축하합니다!',sub:`행운 추첨 당첨 ${R.picks.length}명`})},900);setTimeout(()=>{if(alive())BGM.set('lobby')},5000)}
-        else setTimeout(()=>{if(alive()&&!spinning)BGM.set('lobby')},1800)};
+        else setTimeout(()=>{if(alive()&&!spinning)BGM.set('roll')},1800)};
       requestAnimationFrame(f)}};
   draw()};
 const drawQR=el=>{if(!el)return;const keep=el.dataset.keep||el.innerHTML;el.dataset.keep=keep;const sz=Math.max(200,Math.floor(el.clientWidth||400)*(window.devicePixelRatio||1));
