@@ -706,13 +706,24 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
       const w=fx||P[Math.floor(Math.random()*P.length)],rest=(P.length?P:L).filter(p=>p.id!==w.id),others=rest.length?rest:[w];
       const K2=46,strip=[...R.cur,...pickN(others,K2),w.name,...pickN(others,3)],tgt=3+K2;   // tgt: 당첨자 위치(가운데 줄)
       const reel=$('lreel'),slot=$('lslot');reel.innerHTML=strip.map(t=>`<div>${esc(t)}</div>`).join('');
-      const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=9200;
+      /* 멈춤 패턴 4가지(직전과 다른 것으로 무작위): [끝나는 시점(0~1), 당첨자 기준 위치(칸, +는 앞사람 쪽 / -는 다음 사람 쪽), 움직임] */
+      const PATS=[
+        {D:9200,segs:[[.66,-.95,'out']],wob:1},                                        // 지나쳤다가 위아래로 출렁이며 멈춤
+        {D:9800,segs:[[.60,1.0,'out'],[.80,.72,'lin'],[.90,-.18,'io'],[1,0,'io']]},   // 앞사람에서 멈칫… 한 칸 슬금슬금 넘어와 당첨
+        {D:9600,segs:[[.62,-1.0,'out'],[.82,-.88,'lin'],[.95,.12,'io'],[1,0,'io']]},  // 다음 사람에서 멈춘 척… 다시 뒤로 한 칸 돌아와 당첨
+        {D:10200,segs:[[.56,-.65,'out'],[.71,.75,'io'],[.82,.68,'lin'],[.93,-.22,'io'],[1,0,'io']]}  // 앞뒤로 두 번 속이고 당첨
+      ];
+      /* 네 가지를 섞은 순서대로 한 번씩 다 쓰고 다시 섞음(연달아 같은 패턴 없음) */
+      if(!R.bag||!R.bag.length){let g;do{g=shuf(PATS.map((_,k)=>k))}while(g[0]===R.lastPat);R.bag=g}const pi=R.bag.shift();R.lastPat=pi;const PT=PATS[pi];
+      const h=reel.firstElementChild.offsetHeight,end=-(tgt-1)*h,t0=performance.now(),D=PT.D+Math.round((Math.random()-.5)*600);
       slot.classList.add('on');const lev=$('llev');lev.classList.remove('pull');void lev.offsetWidth;lev.classList.add('pull');BGM.set('epic');   // 슬롯이 도는 동안: 웅장한 북소리
       /* 처음엔 빠르게, 끝에서 살짝 지나갔다가 되돌아와 멈춤 */
-      /* 0~66%: 빠르게 돌다 서서히 느려지며 당첨자 바로 다음 칸까지 감 → 66~100%: 위아래로 크게 왔다갔다(다음 사람↔이전 사람)하다 당첨자에서 멈춤 */
-      const J=.66,A=.95;const pos=q=>{if(q<J){const m=q/J;return (end-A*h)*(1-Math.pow(1-m,3))}const t=(q-J)/(1-J);return end-A*h*Math.exp(-2.1*t)*Math.cos(3.5*Math.PI*t)};
+      const EZ={out:x=>1-Math.pow(1-x,3),io:x=>.5-.5*Math.cos(Math.PI*x),lin:x=>x};const J=PT.segs[0][0];
+      const pos=q=>{let q0=0,y0=0;for(let k=0;k<PT.segs.length;k++){const[q1,off,ez]=PT.segs[k],y1=end+off*h;
+          if(PT.wob&&k===PT.segs.length-1&&q>q1){const t=(q-q1)/(1-q1);return end+off*h*Math.exp(-2.1*t)*Math.cos(3.5*Math.PI*t)}
+          if(q<=q1)return y0+(y1-y0)*EZ[ez]((q-q0)/(q1-q0));q0=q1;y0=y1}return end};
       const f=now=>{if(!alive()){spinning=false;return}const q=Math.min(1,(now-t0)/D);reel.style.transform=`translateY(${pos(q)}px)`;
-        reel.classList.toggle('fast',q<.5);
+        reel.classList.toggle('fast',q<J*.72);
         if(q<1)return requestAnimationFrame(f);
         R.picks.push({id:w.id,name:w.name,s:w.score,o:w.o||0});R.cur=strip.slice(tgt-1,tgt+2);keep();spinning=false;
         BGM.set(null);BGM.hit();draw(true);
