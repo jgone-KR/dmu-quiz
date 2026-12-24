@@ -388,7 +388,7 @@ const BGM=(()=>{let ctx=null,master=null,on=false,vol=0.5,track=null,timer=null,
     roll:{bpm:150,len:16,play(i,t){noise(t,.09,.42+.12*(i%2),1100);if(i%4===0)tone(t,33,.35,'sine',.35)}}};
   const tick=()=>{if(!track||!ctx)return;const tr=T[track],s=60/tr.bpm/4;while(next<ctx.currentTime+.15){tr.play(step%tr.len,next,s);next+=s;step++}};
   /* 대기·정답 공개 화면: 음악 파일 (The Awards - Polytunes, Pixabay). 파일을 못 읽으면 위의 합성 음악으로 대신 */
-  const FILE={lobby:'bgm/awards.mp3',roll:'bgm/tension.mp3',epic:'bgm/epic.mp3'};const auds={},bad={};
+  const FILE={lobby:'bgm/awards.mp3',roll:'bgm/tension.mp3',epic:'bgm/epic.mp3',intro:'bgm/quiz.mp3'};const auds={},bad={};
   let dk=1;const fileVol=n=>Math.min(1,vol*.8*dk);  /* dk: 문제 사이(정답 공개) 화면에서 사회자 멘트가 잘 들리도록 줄이는 비율 */
   const fadeTo=(a,target,done)=>{clearInterval(a._f);a._f=setInterval(()=>{const v=a.volume,d=target-v;if(Math.abs(d)<=.04){a.volume=target;clearInterval(a._f);if(done)done();return}a.volume=Math.min(1,Math.max(0,v+Math.sign(d)*.04))},40)};
   const getA=n=>{if(!auds[n]){const a=auds[n]=new Audio(FILE[n]);a.loop=true;a.preload='auto';a.volume=0;a.onerror=()=>{bad[n]=true;if(track===n)run()}}return auds[n]};
@@ -593,7 +593,8 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
     if(left<=0){if(b){b.disabled=true;b.textContent='순위 발표 끝!'}st.t=setTimeout(finish,1200);return}
     if(b)b.textContent=`다음 순위 공개 (남은 ${left}명)`};
   /* 1) 발표 전 */
-  if(st.stage==='intro'){BGM.set('drum');
+  if(st.stage==='intro'){BGM.set('intro');   // 최종 발표 대기: 째깍째깍 퀴즈쇼(밝은 버전)
+
     box.innerHTML=`<div class="endintro"><img class="mas" src="img/announce.webp" alt=""><p class="big">최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명</p></div>
       <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');const b=$('lrnext');if(b)b.focus({preventScroll:true})};return}
