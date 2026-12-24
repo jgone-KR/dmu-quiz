@@ -653,9 +653,9 @@ const renderLucky=async box=>{const gid=H.id,K='sinmu-lucky-'+gid,F=H.final||{},
   const ord={};L.slice().sort((a,b)=>new Date(a.joined)-new Date(b.joined)||String(a.id).localeCompare(String(b.id))).forEach((p,i)=>ord[p.id]=i+1);
   const win=new Set([...(F.confirmed||[]).map(x=>x.id),...(F.drawn||[])]);
   /* 입장 순서 당첨(기본 20·27번째): 순서대로 먼저 공개. 나머지는 최종 당첨자·0점·입장 순서 당첨자를 뺀 사람 중 무작위 */
-  const byOrd={};L.forEach(p=>byOrd[ord[p.id]]=p);
-  /* 정해진 순서의 사람이 0점이면 그다음 입장자(점수 있는 사람)에게 넘김 */
-  const fixed=[],fid=new Set();ex.forEach(n=>{for(let k=n;k<=L.length;k++){const q=byOrd[k];if(q&&q.score>0&&!fid.has(q.id)){fid.add(q.id);fixed.push({...q,o:k});break}}});
+  /* 입장 순서 당첨: 0점인 사람을 입장 순서에서 아예 빼고, 남은 사람끼리 다시 센 20·27번째 */
+  const scorers=L.filter(p=>p.score>0).sort((a,b)=>ord[a.id]-ord[b.id]);
+  const fixed=ex.filter(n=>scorers[n-1]).map(n=>({...scorers[n-1],o:n})),fid=new Set(fixed.map(x=>x.id));
   const want=()=>fixed.length+lkN()+(R.extra||0);
   const base=L.filter(p=>p.score>0&&!win.has(p.id)&&!fid.has(p.id));
   const pool=()=>{const pk=new Set(R.picks.map(x=>x.id));return base.filter(p=>!pk.has(p.id))};
