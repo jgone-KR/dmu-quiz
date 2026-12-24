@@ -600,7 +600,7 @@ const renderEnd=box=>{const F=H.final;try{window.scrollTo(0,0)}catch(e){}if(!F){
   /* 1) 발표 전 */
   if(st.stage==='intro'){BGM.set('intro');   // 최종 발표 대기: 째깍째깍 퀴즈쇼(밝은 버전)
 
-    box.innerHTML=`<div class="endintro"><img class="mas" src="img/announce.webp" alt=""><p class="big">최종 결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명</p></div>
+    box.innerHTML=`<div class="endintro"><img class="mas" src="img/announce.webp" alt=""><p class="big">결과 발표</p><h2>상위 ${F.n}명은 누구일까요?</h2><p class="sub">${H.count}명 중 ${F.n}명</p></div>
       <div class="navb"><button class="main" id="lroll">발표 시작</button>${again}</div>`;
     bindAgain();$('lroll').onclick=()=>{if(!C){finish();return}st.stage='rolling';st.shown=0;renderEnd(box);BGM.set('roll');const b=$('lrnext');if(b)b.focus({preventScroll:true})};return}
   const done=st.stage==='done';
